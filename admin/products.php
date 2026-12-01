@@ -1,451 +1,374 @@
 
 <?php
-// Temporary sample data.
-// Later, Member 1's database connection will replace this.
+// Protect this page: only administrators can manage products.
+require_once __DIR__ . '/../includes/auth.php';
 
-$products = [
-    [
-        'id' => 1,
-        'name' => 'Peony Bouquet',
-        'category' => 'Ready-made bouquets',
-        'sku' => 'BLM-001',
-        'price' => 4500,
-        'stock' => 12,
-        'visual' => 'peony'
-    ],
-    [
-        'id' => 2,
-        'name' => 'Garden Rose Bundle',
-        'category' => 'Ready-made bouquets',
-        'sku' => 'BLM-002',
-        'price' => 3200,
-        'stock' => 8,
-        'visual' => 'rose'
-    ],
-    [
-        'id' => 3,
-        'name' => 'Eucalyptus Stems',
-        'category' => 'Greenery',
-        'sku' => 'BLM-003',
-        'price' => 850,
-        'stock' => 24,
-        'visual' => 'eucalyptus'
-    ],
-    [
-        'id' => 4,
-        'name' => 'Wedding Arch Arrangement',
-        'category' => 'Wedding flowers',
-        'sku' => 'BLM-004',
-        'price' => 12500,
-        'stock' => 3,
-        'visual' => 'wedding'
-    ],
-    [
-        'id' => 5,
-        'name' => 'Dried Lavender Wreath',
-        'category' => 'Dried flowers',
-        'sku' => 'BLM-005',
-        'price' => 2800,
-        'stock' => 0,
-        'visual' => 'lavender'
-    ],
-    [
-        'id' => 6,
-        'name' => 'Tulip Box',
-        'category' => 'Ready-made bouquets',
-        'sku' => 'BLM-006',
-        'price' => 2500,
-        'stock' => 15,
-        'visual' => 'tulip'
-    ],
-    [
-        'id' => 7,
-        'name' => 'Succulent Trio',
-        'category' => 'Plants',
-        'sku' => 'BLM-007',
-        'price' => 1900,
-        'stock' => 5,
-        'visual' => 'succulent'
-    ],
-    [
-        'id' => 8,
-        'name' => 'Sunflower Vase',
-        'category' => 'Ready-made bouquets',
-        'sku' => 'BLM-008',
-        'price' => 3500,
-        'stock' => 2,
-        'visual' => 'sunflower'
-    ]
-];
+require_admin();
 
-function e($value) {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+// Get the shared database connection.
+$pdo = db();
+
+// --------------------------------------------------
+// 1. HANDLE PRODUCT DELETION
+// --------------------------------------------------
+
+// Products must be deleted through POST, not a normal link.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_product_id'])) {
+    // Verify that the request came from our application.
+    verify_csrf();
+
+    // Validate the submitted product ID.
+    $productId = filter_var(
+        $_POST['delete_product_id'],
+        FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 1]]
+    );
+
+    if (!$productId) {
+        set_flash('error', 'Invalid product ID.');
+        redirect('admin/products.php');
+    }
+
+    try {
+        // The prepared statement prevents SQL injection.
+        $delete = $pdo->prepare('DELETE FROM products WHERE id = ?');
+        $delete->execute([$productId]);
+
+        if ($delete->rowCount() > 0) {
+            set_flash('success', 'Product deleted successfully.');
+        } else {
+            set_flash('error', 'Product not found.');
+        }
+    } catch (PDOException $exception) {
+        // Do not expose database errors to visitors.
+        set_flash('error', 'Could not delete this product.');
+    }
+
+    // Redirect to prevent the browser from resubmitting the form.
+    redirect('admin/products.php');
 }
 
-function stockStatus($stock) {
+// --------------------------------------------------
+// 2. GET CATEGORIES FOR THE FILTER
+// --------------------------------------------------
+
+$categoryQuery = $pdo->query(
+    'SELECT id, name FROM categories ORDER BY name ASC'
+);
+
+$categories = $categoryQuery->fetchAll();
+
+// --------------------------------------------------
+// 3. READ SEARCH AND FILTER VALUES
+// --------------------------------------------------
+
+$search = trim(get_str('search'));
+$categoryId = filter_var(
+    get_str('category'),
+    FILTER_VALIDATE_INT,
+    ['options' => ['min_range' => 1]]
+);
+
+// Only allow these three stock filter values.
+$stockFilter = get_str('stock');
+
+if (!in_array($stockFilter, ['in_stock', 'low_stock', 'out_of_stock'], true)) {
+    $stockFilter = '';
+}
+
+// --------------------------------------------------
+// 4. BUILD THE PRODUCT QUERY
+// --------------------------------------------------
+
+// Start with the basic query joining products to categories.
+$sql = '
+    SELECT
+        p.id,
+        p.name,
+        p.price,
+        p.stock,
+        p.image,
+        p.is_featured,
+        c.name AS category_name
+    FROM products p
+    INNER JOIN categories c ON c.id = p.category_id
+';
+
+$conditions = [];
+$params = [];
+
+// Search by product name.
+if ($search !== '') {
+    $conditions[] = 'p.name LIKE ?';
+    $params[] = '%' . $search . '%';
+}
+
+// Filter by category.
+if ($categoryId !== false && $categoryId !== null) {
+    $conditions[] = 'p.category_id = ?';
+    $params[] = $categoryId;
+}
+
+// Filter by stock availability.
+if ($stockFilter === 'in_stock') {
+    $conditions[] = 'p.stock > 5';
+} elseif ($stockFilter === 'low_stock') {
+    $conditions[] = 'p.stock BETWEEN 1 AND 5';
+} elseif ($stockFilter === 'out_of_stock') {
+    $conditions[] = 'p.stock = 0';
+}
+
+// Add the conditions only when filters are selected.
+if (!empty($conditions)) {
+    $sql .= ' WHERE ' . implode(' AND ', $conditions);
+}
+
+$sql .= ' ORDER BY p.created_at DESC';
+
+// Execute the query using prepared statements.
+$productQuery = $pdo->prepare($sql);
+$productQuery->execute($params);
+
+$products = $productQuery->fetchAll();
+
+// --------------------------------------------------
+// 5. GET PRODUCT SUMMARY STATISTICS
+// --------------------------------------------------
+
+// These statistics describe all products, not just filtered results.
+$statsQuery = $pdo->query('
+    SELECT
+        COUNT(*) AS total_products,
+        COALESCE(SUM(stock > 0), 0) AS available_products,
+        COALESCE(SUM(stock = 0), 0) AS out_of_stock_products
+    FROM products
+');
+
+$stats = $statsQuery->fetch();
+
+// --------------------------------------------------
+// 6. HELPER FOR DISPLAYING STOCK STATUS
+// --------------------------------------------------
+
+function getStockStatus(int $stock): string
+{
     if ($stock === 0) {
-        return ['Out of stock', 'out'];
+        return 'Out of stock';
     }
 
     if ($stock <= 5) {
-        return ['Low stock', 'low'];
+        return 'Low stock';
     }
 
-    return ['In stock', 'available'];
+    return 'In stock';
 }
+
+// --------------------------------------------------
+// 7. LOAD THE SHARED BLOOM HEADER
+// --------------------------------------------------
+
+$page_title = 'Manage Products | Bloom';
+
+require_once __DIR__ . '/../includes/header.php';
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Page heading -->
+<section>
+    <h1>Manage Products</h1>
+    <p>View, search, and manage the products available in Bloom.</p>
+</section>
 
-    <title>Products | Bloom Administration</title>
+<!-- Product summary -->
+<section class="product-grid">
 
-    <link rel="stylesheet" href="../css/admin.css">
-</head>
+    <div class="card">
+        <h3>Total Products</h3>
+        <p><?= (int) $stats['total_products'] ?></p>
+    </div>
 
-<body>
+    <div class="card">
+        <h3>Available Products</h3>
+        <p><?= (int) $stats['available_products'] ?></p>
+    </div>
 
-<div class="admin-layout">
+    <div class="card">
+        <h3>Out of Stock</h3>
+        <p><?= (int) $stats['out_of_stock_products'] ?></p>
+    </div>
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
+</section>
 
-        <a href="products.php" class="brand">bloom<span>.</span></a>
+<!-- Add product button -->
+<section>
+    <p>
+        <a class="btn btn-primary"
+           href="<?= e(url('admin/product_form.php')) ?>">
+            + Add New Product
+        </a>
+    </p>
+</section>
 
-        <p class="sidebar-label">WORKSPACE</p>
+<!-- Search and filter form -->
+<section class="card">
+    <h2>Search and Filter</h2>
 
-        <nav class="sidebar-nav">
+    <form method="GET" action="<?= e(url('admin/products.php')) ?>">
 
-            <a href="dashboard.php" class="nav-link">
-                <span class="nav-icon">⌂</span>
-                Dashboard
-            </a>
+        <div class="form-row">
+            <label for="search">Product Name</label>
 
-            <a href="products.php" class="nav-link active">
-                <span class="nav-icon">◇</span>
-                Products
-            </a>
-
-            <a href="orders.php" class="nav-link">
-                <span class="nav-icon">▤</span>
-                Orders
-            </a>
-
-            <a href="customers.php" class="nav-link">
-                <span class="nav-icon">♧</span>
-                Customers
-            </a>
-
-            <a href="categories.php" class="nav-link">
-                <span class="nav-icon">▦</span>
-                Categories
-            </a>
-
-            <a href="settings.php" class="nav-link">
-                <span class="nav-icon">⚙</span>
-                Settings
-            </a>
-
-        </nav>
-
-        <div class="sidebar-bottom">
-            <div class="admin-profile">
-                <div class="avatar">A</div>
-                <div>
-                    <strong>Administrator</strong>
-                    <small>Store manager</small>
-                </div>
-            </div>
-
-            <a href="../pages/logout.php" class="logout-link">
-                Sign out
-            </a>
+            <input
+                type="text"
+                id="search"
+                name="search"
+                value="<?= e($search) ?>"
+                placeholder="Search products..."
+            >
         </div>
 
-    </aside>
+        <div class="form-row">
+            <label for="category">Category</label>
 
+            <select id="category" name="category">
+                <option value="">All Categories</option>
 
-    <!-- MAIN CONTENT -->
-    <main class="main-content">
+                <?php foreach ($categories as $category): ?>
+                    <option
+                        value="<?= (int) $category['id'] ?>"
+                        <?= (string) $categoryId === (string) $category['id'] ? 'selected' : '' ?>
+                    >
+                        <?= e($category['name']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
 
-        <header class="mobile-header">
-            <a href="products.php" class="brand">bloom<span>.</span></a>
-            <button class="menu-toggle" id="menuToggle"
-                    aria-label="Toggle navigation">☰</button>
-        </header>
+        <div class="form-row">
+            <label for="stock">Stock Status</label>
 
-        <div class="content-wrapper">
+            <select id="stock" name="stock">
+                <option value="">All Stock</option>
 
-            <div class="breadcrumb">
-                WORKSPACE <span>/</span> INVENTORY
-            </div>
+                <option value="in_stock"
+                    <?= $stockFilter === 'in_stock' ? 'selected' : '' ?>>
+                    In Stock
+                </option>
 
-            <!-- PAGE HEADER -->
-            <section class="page-header">
+                <option value="low_stock"
+                    <?= $stockFilter === 'low_stock' ? 'selected' : '' ?>>
+                    Low Stock
+                </option>
 
-                <div>
-                    <p class="eyebrow">YOUR COLLECTION</p>
+                <option value="out_of_stock"
+                    <?= $stockFilter === 'out_of_stock' ? 'selected' : '' ?>>
+                    Out of Stock
+                </option>
+            </select>
+        </div>
 
-                    <h1>Products<span class="title-period">.</span></h1>
+        <button type="submit" class="btn btn-primary">
+            Apply Filters
+        </button>
 
-                    <p class="page-description">
-                        Every arrangement, stem and detail in one place.
-                    </p>
-                </div>
+        <a class="btn" href="<?= e(url('admin/products.php')) ?>">
+            Clear Filters
+        </a>
 
-                <a href="product_form.php" class="primary-button">
-                    <span>+</span> Add product
-                </a>
+    </form>
+</section>
 
-            </section>
+<!-- Product table -->
+<section>
+    <h2>Product List</h2>
 
+    <?php if (empty($products)): ?>
 
-            <!-- PRODUCT SUMMARY -->
-            <section class="summary-row">
+        <div class="card">
+            <p>No products found.</p>
+        </div>
 
-                <div class="summary-item">
-                    <span class="summary-label">TOTAL PRODUCTS</span>
-                    <strong><?= count($products) ?></strong>
-                </div>
+    <?php else: ?>
 
-                <div class="summary-item">
-                    <span class="summary-label">IN STOCK</span>
-                    <strong>
-                        <?= count(array_filter($products, fn($p) => $p['stock'] > 5)) ?>
-                    </strong>
-                </div>
+        <div class="card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Stock</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
 
-                <div class="summary-item">
-                    <span class="summary-label">LOW STOCK</span>
-                    <strong>
-                        <?= count(array_filter($products, fn($p) => $p['stock'] > 0 && $p['stock'] <= 5)) ?>
-                    </strong>
-                </div>
+                <tbody>
+                    <?php foreach ($products as $product): ?>
 
-                <div class="summary-item">
-                    <span class="summary-label">OUT OF STOCK</span>
-                    <strong>
-                        <?= count(array_filter($products, fn($p) => $p['stock'] === 0)) ?>
-                    </strong>
-                </div>
+                        <?php
+                        // Convert database values to the expected types.
+                        $productId = (int) $product['id'];
+                        $stock = (int) $product['stock'];
+                        ?>
 
-            </section>
+                        <tr>
+                            <td><?= $productId ?></td>
 
+                            <td>
+                                <?= e($product['name']) ?>
 
-            <!-- PRODUCTS TABLE -->
-            <section class="products-section">
+                                <?php if ((int) $product['is_featured'] === 1): ?>
+                                    <small>Featured</small>
+                                <?php endif; ?>
+                            </td>
 
-                <div class="section-heading">
-                    <div>
-                        <h2>The collection</h2>
-                        <p>A considered selection of everything you offer.</p>
-                    </div>
+                            <td><?= e($product['category_name']) ?></td>
 
-                    <span class="product-count">
-                        <?= count($products) ?> pieces
-                    </span>
-                </div>
+                            <td>
+                                <?= number_format((float) $product['price'], 2) ?> KGS
+                            </td>
 
+                            <td><?= $stock ?></td>
 
-                <!-- FILTERS -->
-                <div class="filters">
+                            <td><?= e(getStockStatus($stock)) ?></td>
 
-                    <div class="search-box">
-                        <span>⌕</span>
-                        <input
-                            type="search"
-                            id="productSearch"
-                            placeholder="Search products or SKU..."
-                        >
-                    </div>
+                            <td>
+                                <!-- Edit this product. -->
+                                <a href="<?= e(url('admin/product_form.php?id=' . $productId)) ?>">
+                                    Edit
+                                </a>
 
-                    <select id="categoryFilter">
-                        <option value="">All categories</option>
-                        <option value="ready-made bouquets">Ready-made bouquets</option>
-                        <option value="greenery">Greenery</option>
-                        <option value="wedding flowers">Wedding flowers</option>
-                        <option value="dried flowers">Dried flowers</option>
-                        <option value="plants">Plants</option>
-                    </select>
-
-                    <select id="stockFilter">
-                        <option value="">All stock statuses</option>
-                        <option value="available">In stock</option>
-                        <option value="low">Low stock</option>
-                        <option value="out">Out of stock</option>
-                    </select>
-
-                </div>
-
-
-                <!-- TABLE -->
-                <div class="table-container">
-
-                    <table class="products-table">
-
-                        <thead>
-                            <tr>
-                                <th>PRODUCT</th>
-                                <th>SKU</th>
-                                <th>PRICE</th>
-                                <th>STOCK</th>
-                                <th>STATUS</th>
-                                <th>ACTIONS</th>
-                            </tr>
-                        </thead>
-
-                        <tbody id="productsTable">
-
-                            <?php foreach ($products as $product): ?>
-
-                                <?php
-                                    [$statusLabel, $statusClass] =
-                                        stockStatus($product['stock']);
-                                ?>
-
-                                <tr
-                                    data-name="<?= e(strtolower($product['name'])) ?>"
-                                    data-sku="<?= e(strtolower($product['sku'])) ?>"
-                                    data-category="<?= e(strtolower($product['category'])) ?>"
-                                    data-status="<?= e($statusClass) ?>"
+                                <!-- Delete this product using a protected POST form. -->
+                                <form
+                                    method="POST"
+                                    action="<?= e(url('admin/products.php')) ?>"
+                                    onsubmit="return confirm('Are you sure you want to delete this product?');"
                                 >
+                                    <?= csrf_field() ?>
 
-                                    <td>
-                                        <div class="product-info">
+                                    <input
+                                        type="hidden"
+                                        name="delete_product_id"
+                                        value="<?= $productId ?>"
+                                    >
 
-                                            <div class="product-thumb <?= e($product['visual']) ?>">
-                                                <span></span>
-                                            </div>
+                                    <button type="submit">
+                                        Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
 
-                                            <div>
-                                                <strong><?= e($product['name']) ?></strong>
-                                                <small><?= e($product['category']) ?></small>
-                                            </div>
-
-                                        </div>
-                                    </td>
-
-                                    <td class="sku">
-                                        <?= e($product['sku']) ?>
-                                    </td>
-
-                                    <td class="price">
-                                        <?= number_format($product['price']) ?> сом
-                                    </td>
-
-                                    <td class="stock-number">
-                                        <?= e($product['stock']) ?> units
-                                    </td>
-
-                                    <td>
-                                        <span class="status <?= e($statusClass) ?>">
-                                            <span class="status-dot"></span>
-                                            <?= e($statusLabel) ?>
-                                        </span>
-                                    </td>
-
-                                    <td>
-                                        <div class="actions">
-                                            <a href="product_form.php?id=<?= e($product['id']) ?>">
-                                                Edit
-                                            </a>
-                                            <span class="action-divider">/</span>
-                                            <span class="delete-label">Delete</span>
-                                        </div>
-                                    </td>
-
-                                </tr>
-
-                            <?php endforeach; ?>
-
-                        </tbody>
-
-                    </table>
-
-                    <div id="emptyMessage" class="empty-message" hidden>
-                        <h3>No flowers found.</h3>
-                        <p>Try changing your search or filters.</p>
-                    </div>
-
-                </div>
-
-
-                <!-- PAGINATION -->
-                <div class="table-footer">
-
-                    <p>Showing 1–8 of 8 products</p>
-
-                    <div class="pagination">
-                        <button disabled aria-label="Previous page">←</button>
-                        <button class="current-page">1</button>
-                        <button disabled aria-label="Next page">→</button>
-                    </div>
-
-                </div>
-
-            </section>
-
-            <footer class="page-footer">
-                <span>Bloom Administration</span>
-                <span>Made with care, for flowers.</span>
-            </footer>
-
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
         </div>
 
-    </main>
+    <?php endif; ?>
+</section>
 
-</div>
-
-
-<script>
-    const searchInput = document.getElementById('productSearch');
-    const categoryFilter = document.getElementById('categoryFilter');
-    const stockFilter = document.getElementById('stockFilter');
-    const rows = document.querySelectorAll('#productsTable tr');
-    const emptyMessage = document.getElementById('emptyMessage');
-
-    function filterProducts() {
-        const search = searchInput.value.toLowerCase().trim();
-        const category = categoryFilter.value;
-        const stock = stockFilter.value;
-
-        let visibleCount = 0;
-
-        rows.forEach(row => {
-            const matchesSearch =
-                row.dataset.name.includes(search) ||
-                row.dataset.sku.includes(search);
-
-            const matchesCategory =
-                !category || row.dataset.category === category;
-
-            const matchesStock =
-                !stock || row.dataset.status === stock;
-
-            const visible =
-                matchesSearch && matchesCategory && matchesStock;
-
-            row.hidden = !visible;
-
-            if (visible) visibleCount++;
-        });
-
-        emptyMessage.hidden = visibleCount !== 0;
-    }
-
-    searchInput.addEventListener('input', filterProducts);
-    categoryFilter.addEventListener('change', filterProducts);
-    stockFilter.addEventListener('change', filterProducts);
-
-    const menuToggle = document.getElementById('menuToggle');
-
-    menuToggle.addEventListener('click', () => {
-        document.querySelector('.sidebar').classList.toggle('open');
-    });
-</script>
-
-</body>
-</html>
+<?php
+// Load the shared footer to close the page layout.
+require_once __DIR__ . '/../includes/footer.php';
+?>

@@ -1,411 +1,350 @@
 
 <?php
+// Only administrators can add or edit products.
+require_once __DIR__ . '/../includes/auth.php';
+require_admin();
 
-// Temporary sample product for testing the edit form.
-$sampleProduct = [
-    'name' => 'Peony Bouquet',
-    'category' => '1',
-    'price' => '4500',
-    'stock' => '12',
-    'description' => 'A beautiful arrangement of fresh pink peonies.'
-];
+// Get the shared database connection.
+$pdo = db();
 
-// Check whether we are editing or adding.
-$isEditing = isset($_GET['id']);
+// --------------------------------------------------
+// 1. DETERMINE WHETHER WE ARE ADDING OR EDITING
+// --------------------------------------------------
 
-$product = $isEditing ? $sampleProduct : [
+$productId = null;
+$isEditing = false;
+
+// If an ID is present in the URL, validate it.
+if (isset($_GET['id'])) {
+    $productId = filter_var(
+        $_GET['id'],
+        FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 1]]
+    );
+
+    if ($productId === false) {
+        show_404();
+    }
+
+    $isEditing = true;
+}
+
+// Default empty values for a new product.
+$product = [
     'name' => '',
-    'category' => '',
+    'category_id' => '',
     'price' => '',
     'stock' => '',
     'description' => ''
 ];
 
+// --------------------------------------------------
+// 2. LOAD EXISTING PRODUCT WHEN EDITING
+// --------------------------------------------------
+
+if ($isEditing) {
+    $statement = $pdo->prepare(
+        'SELECT id, name, category_id, price, stock, description
+         FROM products
+         WHERE id = ?
+         LIMIT 1'
+    );
+
+    $statement->execute([$productId]);
+    $existingProduct = $statement->fetch();
+
+    // Show 404 if the requested product doesn't exist.
+    if (!$existingProduct) {
+        show_404();
+    }
+
+    $product = $existingProduct;
+}
+
+// --------------------------------------------------
+// 3. LOAD CATEGORIES FROM THE DATABASE
+// --------------------------------------------------
+
+$categoryStatement = $pdo->query(
+    'SELECT id, name FROM categories ORDER BY name ASC'
+);
+
+$categories = $categoryStatement->fetchAll();
+
+// --------------------------------------------------
+// 4. PROCESS THE FORM
+// --------------------------------------------------
+
 $errors = [];
 
-// Process submitted form.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    $product['name'] = trim($_POST['name'] ?? '');
-    $product['category'] = $_POST['category'] ?? '';
-    $product['price'] = $_POST['price'] ?? '';
-    $product['stock'] = $_POST['stock'] ?? '';
-    $product['description'] = trim($_POST['description'] ?? '');
+    // Check the CSRF token before processing submitted data.
+    verify_csrf();
+
+    // Keep submitted values if validation fails.
+    $product['name'] = post_str('name');
+    $product['category_id'] = post_str('category_id');
+    $product['price'] = post_str('price');
+    $product['stock'] = post_str('stock');
+    $product['description'] = post_str('description');
 
     // Validate product name.
-    if ($product['name'] === '') {
+    if (!validate_required($product['name'])) {
         $errors[] = 'Product name is required.';
+    } elseif (!validate_length($product['name'], 2, 120)) {
+        $errors[] = 'Product name must contain between 2 and 120 characters.';
     }
 
-    // Validate category.
-    if ($product['category'] === '') {
-        $errors[] = 'Please select a category.';
+    // Validate category ID.
+    $categoryId = validate_int($product['category_id'], 1);
+
+    if ($categoryId === null) {
+        $errors[] = 'Please select a valid category.';
+    } else {
+        // Make sure the selected category actually exists.
+        $categoryCheck = $pdo->prepare(
+            'SELECT id FROM categories WHERE id = ? LIMIT 1'
+        );
+
+        $categoryCheck->execute([$categoryId]);
+
+        if (!$categoryCheck->fetch()) {
+            $errors[] = 'The selected category does not exist.';
+        }
     }
 
-    // Validate price.
+    // Validate price. The database supports decimal prices.
+    $price = trim($product['price']);
+
     if (
-        !is_numeric($product['price']) ||
-        $product['price'] < 0 ||
-        floor((float)$product['price']) != (float)$product['price']
+        $price === '' ||
+        !is_numeric($price) ||
+        !is_finite((float) $price) ||
+        (float) $price < 0 ||
+        (float) $price > 99999999.99
     ) {
-        $errors[] = 'Price must be a non-negative whole number.';
+        $errors[] = 'Enter a valid non-negative price.';
     }
 
-    // Validate stock.
-    if (
-        filter_var($product['stock'], FILTER_VALIDATE_INT) === false ||
-        (int)$product['stock'] < 0
-    ) {
+    // Validate stock quantity.
+    $stock = validate_int($product['stock'], 0);
+
+    if ($stock === null) {
         $errors[] = 'Stock must be a non-negative whole number.';
     }
 
-    // For now, show validation result.
-    // Database INSERT/UPDATE will be added later.
+    // Validate description length.
+    if (strlen($product['description']) > 65535) {
+        $errors[] = 'Description is too long.';
+    }
+
+    // --------------------------------------------------
+    // 5. SAVE PRODUCT IF THERE ARE NO VALIDATION ERRORS
+    // --------------------------------------------------
 
     if (empty($errors)) {
-        $success = 'Form validation successful! Database saving is not implemented yet.';
+        try {
+            if ($isEditing) {
+
+                // Update an existing product.
+                $update = $pdo->prepare(
+                    'UPDATE products
+                     SET name = ?,
+                         category_id = ?,
+                         price = ?,
+                         stock = ?,
+                         description = ?
+                     WHERE id = ?'
+                );
+
+                $update->execute([
+                    trim($product['name']),
+                    $categoryId,
+                    $price,
+                    $stock,
+                    trim($product['description']),
+                    $productId
+                ]);
+
+                set_flash('success', 'Product updated successfully.');
+
+            } else {
+
+                // Insert a new product.
+                // The image column uses its database default.
+                $insert = $pdo->prepare(
+                    'INSERT INTO products
+                        (name, category_id, price, stock, description)
+                     VALUES (?, ?, ?, ?, ?)'
+                );
+
+                $insert->execute([
+                    trim($product['name']),
+                    $categoryId,
+                    $price,
+                    $stock,
+                    trim($product['description'])
+                ]);
+
+                set_flash('success', 'Product created successfully.');
+            }
+
+            // Return to the product list after saving.
+            redirect('admin/products.php');
+
+        } catch (PDOException $exception) {
+            // Keep technical database details out of the page.
+            $errors[] = 'Could not save the product. Please try again.';
+        }
     }
 }
 
-function e($value) {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
-}
+// --------------------------------------------------
+// 6. LOAD THE SHARED BLOOM HEADER
+// --------------------------------------------------
 
+$page_title = ($isEditing ? 'Edit Product' : 'Add Product') . ' | Bloom';
+
+require_once __DIR__ . '/../includes/header.php';
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
+<!-- Product form heading -->
+<section>
+    <h1><?= $isEditing ? 'Edit Product' : 'Add Product' ?></h1>
 
-<head>
+    <p>
+        <?= $isEditing
+            ? 'Update the information for this product.'
+            : 'Add a new product to the Bloom collection.' ?>
+    </p>
+</section>
 
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Display validation errors -->
+<?php if (!empty($errors)): ?>
+    <div class="form-errors">
+        <ul>
+            <?php foreach ($errors as $error): ?>
+                <li><?= e($error) ?></li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+<?php endif; ?>
 
-    <title><?= $isEditing ? 'Edit Product' : 'Add Product' ?> | Bloom</title>
+<!-- Product form -->
+<section class="card">
 
-    <link rel="stylesheet" href="../css/admin.css">
+    <form
+        method="POST"
+        action="<?= e(url(
+            'admin/product_form.php' .
+            ($isEditing ? '?id=' . $productId : '')
+        )) ?>"
+        class="auth-form"
+    >
 
-</head>
+        <!-- Protect the form against CSRF attacks. -->
+        <?= csrf_field() ?>
 
-<body>
+        <!-- Product name -->
+        <div class="form-row">
+            <label for="name">Product Name</label>
 
-<div class="admin-layout">
-
-    <!-- SIDEBAR -->
-
-    <aside class="sidebar">
-
-        <a href="products.php" class="brand">
-            bloom<span>.</span>
-        </a>
-
-        <p class="sidebar-label">WORKSPACE</p>
-
-        <nav class="sidebar-nav">
-
-            <a href="products.php" class="nav-link">
-                <span class="nav-icon">⌂</span>
-                Dashboard
-            </a>
-
-            <a href="products.php" class="nav-link active">
-                <span class="nav-icon">◇</span>
-                Products
-            </a>
-
-            <a href="orders.php" class="nav-link">
-                <span class="nav-icon">▤</span>
-                Orders
-            </a>
-
-            <a href="customers.php" class="nav-link">
-                <span class="nav-icon">♧</span>
-                Customers
-            </a>
-
-            <a href="categories.php" class="nav-link">
-                <span class="nav-icon">▦</span>
-                Categories
-            </a>
-
-            <a href="settings.php" class="nav-link">
-                <span class="nav-icon">⚙</span>
-                Settings
-            </a>
-
-        </nav>
-
-        <div class="sidebar-bottom">
-
-            <div class="admin-profile">
-                <div class="avatar">A</div>
-
-                <div>
-                    <strong>Administrator</strong>
-                    <small>Store manager</small>
-                </div>
-            </div>
-
-            <a href="../pages/logout.php" class="logout-link">
-                Sign out
-            </a>
-
+            <input
+                type="text"
+                id="name"
+                name="name"
+                maxlength="120"
+                value="<?= e($product['name']) ?>"
+                placeholder="Example: Pink Rose Bouquet"
+                required
+            >
         </div>
 
-    </aside>
-
-
-    <!-- MAIN CONTENT -->
-
-    <main class="main-content">
-
-        <div class="content-wrapper">
-
-            <div class="breadcrumb">
-                WORKSPACE <span>/</span> PRODUCTS
-                <span>/</span>
-                <?= $isEditing ? 'EDIT' : 'NEW PRODUCT' ?>
-            </div>
-
-            <section class="page-header">
-
-                <div>
-
-                    <p class="eyebrow">
-                        PRODUCT MANAGEMENT
-                    </p>
-
-                    <h1>
-                        <?= $isEditing ? 'Edit product' : 'Add product' ?><span class="title-period">.</span>
-                    </h1>
-
-                    <p class="page-description">
-                        <?= $isEditing
-                            ? 'Make thoughtful changes to your collection.'
-                            : 'Introduce a new addition to the Bloom collection.' ?>
-                    </p>
-
-                </div>
-
-                <a href="products.php" class="back-button">
-                    ← Back to products
-                </a>
-
-            </section>
-
-
-            <section class="form-section">
-
-                <div class="form-heading">
-
-                    <div>
-                        <h2>Product details</h2>
-                        <p>Complete the information below.</p>
-                    </div>
-
-                    <span class="required-note">* Required fields</span>
-
-                </div>
-
-
-                <?php if (!empty($errors)): ?>
-
-                    <div class="form-alert error">
-
-                        <strong>Please correct the following:</strong>
-
-                        <ul>
-                            <?php foreach ($errors as $error): ?>
-                                <li><?= e($error) ?></li>
-                            <?php endforeach; ?>
-                        </ul>
-
-                    </div>
-
-                <?php endif; ?>
-
-
-                <?php if (isset($success)): ?>
-
-                    <div class="form-alert success">
-                        <?= e($success) ?>
-                    </div>
-
-                <?php endif; ?>
-
-
-                <form method="POST" action="product_form.php<?= $isEditing ? '?id=' . urlencode($_GET['id']) : '' ?>">
-
-                    <div class="form-grid">
-
-                        <!-- PRODUCT NAME -->
-
-                        <div class="form-group full-width">
-
-                            <label for="name">
-                                Product name <span>*</span>
-                            </label>
-
-                            <input
-                                type="text"
-                                id="name"
-                                name="name"
-                                value="<?= e($product['name']) ?>"
-                                placeholder="e.g. Garden Rose Bouquet"
-                                required
-                            >
-
-                        </div>
-
-
-                        <!-- CATEGORY -->
-
-                        <div class="form-group">
-
-                            <label for="category">
-                                Category <span>*</span>
-                            </label>
-
-                            <select
-                                id="category"
-                                name="category"
-                                required
-                            >
-
-                                <option value="">Select category</option>
-
-                                <option value="1"
-                                    <?= $product['category'] == '1' ? 'selected' : '' ?>>
-                                    Ready-made bouquets
-                                </option>
-
-                                <option value="2"
-                                    <?= $product['category'] == '2' ? 'selected' : '' ?>>
-                                    Greenery
-                                </option>
-
-                                <option value="3"
-                                    <?= $product['category'] == '3' ? 'selected' : '' ?>>
-                                    Wedding flowers
-                                </option>
-
-                                <option value="4"
-                                    <?= $product['category'] == '4' ? 'selected' : '' ?>>
-                                    Dried flowers
-                                </option>
-
-                                <option value="5"
-                                    <?= $product['category'] == '5' ? 'selected' : '' ?>>
-                                    Plants
-                                </option>
-
-                            </select>
-
-                        </div>
-
-
-                        <!-- PRICE -->
-
-                        <div class="form-group">
-
-                            <label for="price">
-                                Price (KGS) <span>*</span>
-                            </label>
-
-                            <div class="input-with-suffix">
-
-                                <input
-                                    type="number"
-                                    id="price"
-                                    name="price"
-                                    min="0"
-                                    step="1"
-                                    value="<?= e($product['price']) ?>"
-                                    placeholder="4500"
-                                    required
-                                >
-
-                                <span>сом</span>
-
-                            </div>
-
-                        </div>
-
-
-                        <!-- STOCK -->
-
-                        <div class="form-group">
-
-                            <label for="stock">
-                                Stock quantity <span>*</span>
-                            </label>
-
-                            <input
-                                type="number"
-                                id="stock"
-                                name="stock"
-                                min="0"
-                                step="1"
-                                value="<?= e($product['stock']) ?>"
-                                placeholder="10"
-                                required
-                            >
-
-                        </div>
-
-
-                        <!-- DESCRIPTION -->
-
-                        <div class="form-group full-width">
-
-                            <label for="description">
-                                Product description
-                            </label>
-
-                            <textarea
-                                id="description"
-                                name="description"
-                                rows="5"
-                                placeholder="Describe the flowers, arrangement and details..."
-                            ><?= e($product['description']) ?></textarea>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- FORM ACTIONS -->
-
-                    <div class="form-actions">
-
-                        <a href="products.php" class="cancel-button">
-                            Cancel
-                        </a>
-
-                        <button type="submit" class="primary-button">
-                            <?= $isEditing ? 'Save changes' : 'Create product' ?>
-                        </button>
-
-                    </div>
-
-                </form>
-
-            </section>
-
-
-            <footer class="page-footer">
-
-                <span>Bloom Administration</span>
-
-                <span>Made with care, for flowers.</span>
-
-            </footer>
-
+        <!-- Product category -->
+        <div class="form-row">
+            <label for="category_id">Category</label>
+
+            <select id="category_id" name="category_id" required>
+                <option value="">Select a category</option>
+
+                <?php foreach ($categories as $category): ?>
+                    <option
+                        value="<?= (int) $category['id'] ?>"
+                        <?= (string) $product['category_id'] === (string) $category['id']
+                            ? 'selected'
+                            : '' ?>
+                    >
+                        <?= e($category['name']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
         </div>
 
-    </main>
+        <!-- Product price -->
+        <div class="form-row">
+            <label for="price">Price (KGS)</label>
 
-</div>
+            <input
+                type="number"
+                id="price"
+                name="price"
+                min="0"
+                max="99999999.99"
+                step="0.01"
+                value="<?= e($product['price']) ?>"
+                placeholder="Example: 45.00"
+                required
+            >
+        </div>
 
-</body>
-</html>
+        <!-- Available stock -->
+        <div class="form-row">
+            <label for="stock">Stock Quantity</label>
+
+            <input
+                type="number"
+                id="stock"
+                name="stock"
+                min="0"
+                step="1"
+                value="<?= e($product['stock']) ?>"
+                placeholder="Example: 10"
+                required
+            >
+        </div>
+
+        <!-- Product description -->
+        <div class="form-row">
+            <label for="description">Product Description</label>
+
+            <textarea
+                id="description"
+                name="description"
+                rows="5"
+                placeholder="Describe the flowers and arrangement..."
+            ><?= e($product['description']) ?></textarea>
+        </div>
+
+        <!-- Form actions -->
+        <div>
+            <button type="submit" class="btn btn-primary">
+                <?= $isEditing ? 'Save Changes' : 'Create Product' ?>
+            </button>
+
+            <a
+                href="<?= e(url('admin/products.php')) ?>"
+                class="btn"
+            >
+                Cancel
+            </a>
+        </div>
+
+    </form>
+
+</section>
+
+<?php
+// Load the shared footer.
+require_once __DIR__ . '/../includes/footer.php';
+?>
