@@ -1,190 +1,174 @@
+
 <?php
+/**
+ * Bloom — My Account
+ * Allows a logged-in user to view and update their profile.
+ */
 
-// Temporary user data.
-// Later, we will retrieve this from the database.
-$user = [
-    'name' => 'Aruuke Asanbaeva',
-    'email' => 'aruuke@example.com'
-];
+// Load shared authentication, database and helper functions.
+require_once __DIR__ . '/../includes/auth.php';
 
-// Temporary saved bouquets.
-// Later, these will come from the database.
-$savedBouquets = [
-    [
-        'id' => 1,
-        'name' => 'Spring Romance',
-        'price' => 4500,
-        'flowers' => 'Pink peonies, roses and eucalyptus'
-    ],
-    [
-        'id' => 2,
-        'name' => 'Summer Garden',
-        'price' => 3200,
-        'flowers' => 'Sunflowers, daisies and greenery'
-    ],
-    [
-        'id' => 3,
-        'name' => 'Elegant White',
-        'price' => 5500,
-        'flowers' => 'White roses and lilies'
-    ]
-];
+// Only logged-in users can access this page.
+require_login();
+
+$pdo = db();
+
+// Get the ID of the currently logged-in user.
+$loggedInUser = current_user();
+$userId = $loggedInUser['id'];
+
+// Load the user's actual information from the database.
+$stmt = $pdo->prepare(
+    'SELECT id, name, email FROM users WHERE id = ? LIMIT 1'
+);
+$stmt->execute([$userId]);
+
+$user = $stmt->fetch();
+
+// Handle the unusual case where the account no longer exists.
+if (!$user) {
+    logout_user();
+    set_flash('error', 'Your account could not be found. Please log in again.');
+    redirect('pages/login.php');
+}
 
 // Store validation errors here.
 $errors = [];
 
-// Handle saved bouquet deletion.
-if ($_SERVER['REQUEST_METHOD'] === 'POST'
-    && isset($_POST['delete_bouquet_id'])) {
+// Process the profile form.
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    $bouquetId = (int) $_POST['delete_bouquet_id'];
+    // Check that the submitted form has a valid CSRF token.
+    verify_csrf();
 
-    foreach ($savedBouquets as $index => $bouquet) {
+    // Get the submitted values using shared input helpers.
+    $name = post_str('name');
+    $email = post_str('email');
 
-        if ($bouquet['id'] === $bouquetId) {
-            unset($savedBouquets[$index]);
-            break;
-        }
-    }
+    // Keep the submitted values visible if validation fails.
+    $user['name'] = $name;
+    $user['email'] = $email;
 
-    $savedBouquets = array_values($savedBouquets);
-}
-
-// Process profile updates only when the profile form is submitted.
-if (
-    $_SERVER['REQUEST_METHOD'] === 'POST'
-    && isset($_POST['name'], $_POST['email'])
-) {
-
-    // Get submitted values.
-    $user['name'] = trim($_POST['name'] ?? '');
-    $user['email'] = trim($_POST['email'] ?? '');
-
-    // Validate name.
-    if ($user['name'] === '') {
+    // Validate the user's name.
+    if (!validate_required($name)) {
         $errors[] = 'Name is required.';
+    } elseif (!validate_length($name, 2, 100)) {
+        $errors[] = 'Name must contain between 2 and 100 characters.';
     }
 
-    // Validate email.
-    if (
-        $user['email'] === '' ||
-        !filter_var($user['email'], FILTER_VALIDATE_EMAIL)
-    ) {
+    // Validate the email address.
+    if (!validate_email($email)) {
         $errors[] = 'Please enter a valid email address.';
     }
 
-    // Check whether validation passed.
+    // Check whether another user already uses this email.
     if (empty($errors)) {
-        $success = 'Your profile information is valid. Database saving will be added later.';
+
+        $emailCheck = $pdo->prepare(
+            'SELECT id FROM users WHERE email = ? AND id <> ? LIMIT 1'
+        );
+
+        $emailCheck->execute([$email, $userId]);
+
+        if ($emailCheck->fetch()) {
+            $errors[] = 'This email address is already registered to another account.';
+        }
+    }
+
+    // Save the changes only if all validation checks passed.
+    if (empty($errors)) {
+
+        try {
+
+            $update = $pdo->prepare(
+                'UPDATE users SET name = ?, email = ? WHERE id = ?'
+            );
+
+            $update->execute([$name, $email, $userId]);
+
+            // Keep the session name synchronized with the database.
+            $_SESSION['name'] = $name;
+
+            // Show a success message after redirecting.
+            set_flash('success', 'Your profile has been updated successfully.');
+
+            // Redirect to prevent accidental form resubmission.
+            redirect('pages/account.php');
+
+        } catch (PDOException $exception) {
+
+            // Do not expose database errors to the user.
+            $errors[] = 'Something went wrong while saving your profile. Please try again.';
+        }
     }
 }
 
-// Escape values before displaying them in HTML.
-function e($value) {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
-}
+// Set the page title for the shared header.
+$page_title = 'My Account';
 
+// Load Bloom's shared header and navigation.
+require_once __DIR__ . '/../includes/header.php';
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Account | Bloom</title>
-</head>
+<h1>My Account</h1>
+<p>Manage your personal information and account details.</p>
 
-<body>
+<section class="card">
 
-    <main>
+    <h2>Personal Information</h2>
 
-        <h1>My Account</h1>
-        <p>Manage your personal information.</p>
+    <?php if (!empty($errors)): ?>
+        <div class="flash flash-error" role="alert">
+            <strong>Please correct the following:</strong>
 
-        <section>
-            <h2>My Saved Bouquets</h2>
-
-            <?php if (empty($savedBouquets)): ?>
-
-                <p>You haven't saved any bouquets yet.</p>
-
-            <?php else: ?>
-
-                <?php foreach ($savedBouquets as $bouquet): ?>
-
-                    <div>
-                        <h3><?= e($bouquet['name']) ?></h3>
-
-                        <p><?= e($bouquet['flowers']) ?></p>
-
-                        <p>
-                        <?= number_format($bouquet['price']) ?> сом
-                        </p>
-
-                        <form method="POST" action="account.php">
-
-                            <input
-                            type="hidden"
-                            name="delete_bouquet_id"
-                            value="<?= e($bouquet['id']) ?>"
-                            >
-                            <button type="submit">Remove bouquet</button>
-
-                        </form>
-                    </div>
-
+            <ul>
+                <?php foreach ($errors as $error): ?>
+                    <li><?= e($error) ?></li>
                 <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
 
-            <?php endif; ?>
+    <form method="POST" action="<?= e(url('pages/account.php')) ?>"
+          class="auth-form">
 
-        </section>
+        <?= csrf_field() ?>
 
-        <?php if (!empty($errors)): ?>
-            <div class="error-message">
-                <strong>Please correct the following:</strong>
+        <div class="form-row">
+            <label for="name">Full name</label>
 
-                <ul>
-                    <?php foreach ($errors as $error): ?>
-                        <li><?= e($error) ?></li>
-                    <?php endforeach; ?>
-                </ul>
-            </div>
-        <?php endif; ?>
+            <input
+                type="text"
+                id="name"
+                name="name"
+                value="<?= e($user['name']) ?>"
+                maxlength="100"
+                required
+            >
+        </div>
 
-        <?php if (isset($success)): ?>
-            <p><?= e($success) ?></p>
-        <?php endif; ?>
+        <div class="form-row">
+            <label for="email">Email address</label>
 
-        <form method="POST" action="account.php">
+            <input
+                type="email"
+                id="email"
+                name="email"
+                value="<?= e($user['email']) ?>"
+                maxlength="254"
+                required
+            >
+        </div>
 
-            <div>
-                <label for="name">Full name</label>
+        <button type="submit" class="btn btn-primary">
+            Save Changes
+        </button>
 
-                <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    value="<?= e($user['name']) ?>"
-                    required
-                >
-            </div>
+    </form>
 
-            <div>
-                <label for="email">Email address</label>
+</section>
 
-                <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value="<?= e($user['email']) ?>"
-                    required
-                >
-            </div>
-
-            <button type="submit">Save changes</button>
-
-        </form>
-
-    </main>
-
-</body>
+<?php
+// Load Bloom's shared footer.
+require_once __DIR__ . '/../includes/footer.php';
+?>
