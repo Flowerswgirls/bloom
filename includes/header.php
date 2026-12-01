@@ -1,36 +1,10 @@
 <?php
-if (session_status() == PHP_SESSION_NONE) {
+if (session_status() === PHP_SESSION_NONE) {
     session_start();
-} 
-
-if (file_exists(__DIR__ . '/functions.php')) {
-    require_once __DIR__ . '/functions.php';
-}
-if (file_exists(__DIR__ . '/auth.php')) {
-    require_once __DIR__ . '/auth.php';
 }
 
-
-if (!function_exists('e')) {
-    function e($text): string {
-        return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
-    }
-}
-
-if (!function_exists('url')) {
-    function url(string $path = ''): string {
-        $scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
-        $base = preg_replace('#/(pages|admin)$#', '', rtrim($scriptDir, '/'));
-        $path = ltrim($path, '/');
-        return $path === '' ? ($base ?: '') . '/' : ($base ?: '') . '/' . $path;
-    }
-}
-
-$is_logged_in = function_exists('is_logged_in')
-    ? is_logged_in()
-    : !empty($_SESSION['user_id']);
-
-$is_admin = $is_logged_in && (($_SESSION['role'] ?? '') === 'admin');
+require_once __DIR__ . '/functions.php';
+require_once __DIR__ . '/auth.php';
 
 $cart_count = 0;
 if (!empty($_SESSION['cart']) && is_array($_SESSION['cart'])) {
@@ -41,7 +15,6 @@ if (!empty($_SESSION['cart']) && is_array($_SESSION['cart'])) {
     }
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -58,19 +31,23 @@ if (!empty($_SESSION['cart']) && is_array($_SESSION['cart'])) {
     <div class="container nav-bar">
       <a href="<?= e(url('index.php')) ?>" class="brand-logo">Bloom</a>
 
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation">
+        ☰
+      </button>
+
       <nav aria-label="Main navigation">
-        <ul class="nav-links">
+        <ul class="nav-links" id="primary-nav">
           <li><a href="<?= e(url('index.php')) ?>">Home</a></li>
           <li><a href="<?= e(url('pages/catalog.php')) ?>">Catalog</a></li>
           <li><a href="<?= e(url('pages/builder.php')) ?>">Builder</a></li>
           <li><a href="<?= e(url('pages/cart.php')) ?>">Cart (<?= (int)$cart_count ?>)</a></li>
           <li><a href="<?= e(url('pages/contact.php')) ?>">Contact</a></li>
 
-          <?php if ($is_logged_in): ?>
+          <?php if (is_logged_in()): ?>
             <li><a href="<?= e(url('pages/orders.php')) ?>">My Orders</a></li>
             <li><a href="<?= e(url('pages/saved_bouquets.php')) ?>">Saved Bouquets</a></li>
             <li><a href="<?= e(url('pages/account.php')) ?>">Account</a></li>
-            <?php if ($is_admin): ?>
+            <?php if (is_admin()): ?>
               <li><a href="<?= e(url('admin/products.php')) ?>">Admin</a></li>
             <?php endif; ?>
             <li><a href="<?= e(url('pages/logout.php')) ?>">Logout</a></li>
@@ -85,7 +62,4 @@ if (!empty($_SESSION['cart']) && is_array($_SESSION['cart'])) {
 
   <main>
     <div class="container">
-      <?php if (function_exists('show_flash')): ?>
-        <?php show_flash(); ?>
-      <?php endif; ?>
-      
+      <div class="flash-area"><?php show_flash(); ?></div>
