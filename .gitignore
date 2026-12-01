@@ -1,0 +1,14 @@
+# Each person's own database login - never commit
+includes/config.php
+
+# Images uploaded through the admin panel (keep the folder itself)
+images/uploads/*
+!images/uploads/.gitkeep
+
+# Logs, backups and editor/OS files
+*.log
+*.zip
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
