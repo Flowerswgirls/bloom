@@ -252,8 +252,13 @@ main {
 }
 
 @media (max-width: 768px) {
-  .nav-toggle {
+ .nav-toggle {
     display: inline-flex;
+    margin-left: auto;
+  }
+
+  .nav-bar nav {
+    display: contents;
   }
 
   .nav-bar {
