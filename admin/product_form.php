@@ -1,0 +1,350 @@
+
+<?php
+// Only administrators can add or edit products.
+require_once __DIR__ . '/../includes/auth.php';
+require_admin();
+
+// Get the shared database connection.
+$pdo = db();
+
+// --------------------------------------------------
+// 1. DETERMINE WHETHER WE ARE ADDING OR EDITING
+// --------------------------------------------------
+
+$productId = null;
+$isEditing = false;
+
+// If an ID is present in the URL, validate it.
+if (isset($_GET['id'])) {
+    $productId = filter_var(
+        $_GET['id'],
+        FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 1]]
+    );
+
+    if ($productId === false) {
+        show_404();
+    }
+
+    $isEditing = true;
+}
+
+// Default empty values for a new product.
+$product = [
+    'name' => '',
+    'category_id' => '',
+    'price' => '',
+    'stock' => '',
+    'description' => ''
+];
+
+// --------------------------------------------------
+// 2. LOAD EXISTING PRODUCT WHEN EDITING
+// --------------------------------------------------
+
+if ($isEditing) {
+    $statement = $pdo->prepare(
+        'SELECT id, name, category_id, price, stock, description
+         FROM products
+         WHERE id = ?
+         LIMIT 1'
+    );
+
+    $statement->execute([$productId]);
+    $existingProduct = $statement->fetch();
+
+    // Show 404 if the requested product doesn't exist.
+    if (!$existingProduct) {
+        show_404();
+    }
+
+    $product = $existingProduct;
+}
+
+// --------------------------------------------------
+// 3. LOAD CATEGORIES FROM THE DATABASE
+// --------------------------------------------------
+
+$categoryStatement = $pdo->query(
+    'SELECT id, name FROM categories ORDER BY name ASC'
+);
+
+$categories = $categoryStatement->fetchAll();
+
+// --------------------------------------------------
+// 4. PROCESS THE FORM
+// --------------------------------------------------
+
+$errors = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+    // Check the CSRF token before processing submitted data.
+    verify_csrf();
+
+    // Keep submitted values if validation fails.
+    $product['name'] = post_str('name');
+    $product['category_id'] = post_str('category_id');
+    $product['price'] = post_str('price');
+    $product['stock'] = post_str('stock');
+    $product['description'] = post_str('description');
+
+    // Validate product name.
+    if (!validate_required($product['name'])) {
+        $errors[] = 'Product name is required.';
+    } elseif (!validate_length($product['name'], 2, 120)) {
+        $errors[] = 'Product name must contain between 2 and 120 characters.';
+    }
+
+    // Validate category ID.
+    $categoryId = validate_int($product['category_id'], 1);
+
+    if ($categoryId === null) {
+        $errors[] = 'Please select a valid category.';
+    } else {
+        // Make sure the selected category actually exists.
+        $categoryCheck = $pdo->prepare(
+            'SELECT id FROM categories WHERE id = ? LIMIT 1'
+        );
+
+        $categoryCheck->execute([$categoryId]);
+
+        if (!$categoryCheck->fetch()) {
+            $errors[] = 'The selected category does not exist.';
+        }
+    }
+
+    // Validate price. The database supports decimal prices.
+    $price = trim($product['price']);
+
+    if (
+        $price === '' ||
+        !is_numeric($price) ||
+        !is_finite((float) $price) ||
+        (float) $price < 0 ||
+        (float) $price > 99999999.99
+    ) {
+        $errors[] = 'Enter a valid non-negative price.';
+    }
+
+    // Validate stock quantity.
+    $stock = validate_int($product['stock'], 0);
+
+    if ($stock === null) {
+        $errors[] = 'Stock must be a non-negative whole number.';
+    }
+
+    // Validate description length.
+    if (strlen($product['description']) > 65535) {
+        $errors[] = 'Description is too long.';
+    }
+
+    // --------------------------------------------------
+    // 5. SAVE PRODUCT IF THERE ARE NO VALIDATION ERRORS
+    // --------------------------------------------------
+
+    if (empty($errors)) {
+        try {
+            if ($isEditing) {
+
+                // Update an existing product.
+                $update = $pdo->prepare(
+                    'UPDATE products
+                     SET name = ?,
+                         category_id = ?,
+                         price = ?,
+                         stock = ?,
+                         description = ?
+                     WHERE id = ?'
+                );
+
+                $update->execute([
+                    trim($product['name']),
+                    $categoryId,
+                    $price,
+                    $stock,
+                    trim($product['description']),
+                    $productId
+                ]);
+
+                set_flash('success', 'Product updated successfully.');
+
+            } else {
+
+                // Insert a new product.
+                // The image column uses its database default.
+                $insert = $pdo->prepare(
+                    'INSERT INTO products
+                        (name, category_id, price, stock, description)
+                     VALUES (?, ?, ?, ?, ?)'
+                );
+
+                $insert->execute([
+                    trim($product['name']),
+                    $categoryId,
+                    $price,
+                    $stock,
+                    trim($product['description'])
+                ]);
+
+                set_flash('success', 'Product created successfully.');
+            }
+
+            // Return to the product list after saving.
+            redirect('admin/products.php');
+
+        } catch (PDOException $exception) {
+            // Keep technical database details out of the page.
+            $errors[] = 'Could not save the product. Please try again.';
+        }
+    }
+}
+
+// --------------------------------------------------
+// 6. LOAD THE SHARED BLOOM HEADER
+// --------------------------------------------------
+
+$page_title = ($isEditing ? 'Edit Product' : 'Add Product') . ' | Bloom';
+
+require_once __DIR__ . '/../includes/header.php';
+?>
+
+<!-- Product form heading -->
+<section>
+    <h1><?= $isEditing ? 'Edit Product' : 'Add Product' ?></h1>
+
+    <p>
+        <?= $isEditing
+            ? 'Update the information for this product.'
+            : 'Add a new product to the Bloom collection.' ?>
+    </p>
+</section>
+
+<!-- Display validation errors -->
+<?php if (!empty($errors)): ?>
+    <div class="form-errors">
+        <ul>
+            <?php foreach ($errors as $error): ?>
+                <li><?= e($error) ?></li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+<?php endif; ?>
+
+<!-- Product form -->
+<section class="card">
+
+    <form
+        method="POST"
+        action="<?= e(url(
+            'admin/product_form.php' .
+            ($isEditing ? '?id=' . $productId : '')
+        )) ?>"
+        class="auth-form"
+    >
+
+        <!-- Protect the form against CSRF attacks. -->
+        <?= csrf_field() ?>
+
+        <!-- Product name -->
+        <div class="form-row">
+            <label for="name">Product Name</label>
+
+            <input
+                type="text"
+                id="name"
+                name="name"
+                maxlength="120"
+                value="<?= e($product['name']) ?>"
+                placeholder="Example: Pink Rose Bouquet"
+                required
+            >
+        </div>
+
+        <!-- Product category -->
+        <div class="form-row">
+            <label for="category_id">Category</label>
+
+            <select id="category_id" name="category_id" required>
+                <option value="">Select a category</option>
+
+                <?php foreach ($categories as $category): ?>
+                    <option
+                        value="<?= (int) $category['id'] ?>"
+                        <?= (string) $product['category_id'] === (string) $category['id']
+                            ? 'selected'
+                            : '' ?>
+                    >
+                        <?= e($category['name']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+
+        <!-- Product price -->
+        <div class="form-row">
+            <label for="price">Price (KGS)</label>
+
+            <input
+                type="number"
+                id="price"
+                name="price"
+                min="0"
+                max="99999999.99"
+                step="0.01"
+                value="<?= e($product['price']) ?>"
+                placeholder="Example: 45.00"
+                required
+            >
+        </div>
+
+        <!-- Available stock -->
+        <div class="form-row">
+            <label for="stock">Stock Quantity</label>
+
+            <input
+                type="number"
+                id="stock"
+                name="stock"
+                min="0"
+                step="1"
+                value="<?= e($product['stock']) ?>"
+                placeholder="Example: 10"
+                required
+            >
+        </div>
+
+        <!-- Product description -->
+        <div class="form-row">
+            <label for="description">Product Description</label>
+
+            <textarea
+                id="description"
+                name="description"
+                rows="5"
+                placeholder="Describe the flowers and arrangement..."
+            ><?= e($product['description']) ?></textarea>
+        </div>
+
+        <!-- Form actions -->
+        <div>
+            <button type="submit" class="btn btn-primary">
+                <?= $isEditing ? 'Save Changes' : 'Create Product' ?>
+            </button>
+
+            <a
+                href="<?= e(url('admin/products.php')) ?>"
+                class="btn"
+            >
+                Cancel
+            </a>
+        </div>
+
+    </form>
+
+</section>
+
+<?php
+// Load the shared footer.
+require_once __DIR__ . '/../includes/footer.php';
+?>
