@@ -17,12 +17,12 @@ foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
     $grouped[$row['type']][] = $row;
 }
 ?>
-<main class="builder">
+<div class="builder">
   <h1>Build your bouquet</h1>
   <p>Choose your stems. The total will update as you go.</p>
 
   <form method="post" action="builder.php" class="builder-layout">
-    <!-- CSRF field will go here later -->
+    <?= csrf_field() ?>
 
     <section class="builder-stems" aria-label="Choose stems">
       <p>
@@ -69,6 +69,10 @@ foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
       <button type="submit" name="action" value="add_to_cart">Add to cart</button>
     </aside>
   </form>
-</main>
+</div>
 <script src="../js/builder.js" defer></script>
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
+    // Save bouquet and Add to cart are added in the next tasks.
+}
 <?php require __DIR__ . '/../includes/footer.php'; ?>
