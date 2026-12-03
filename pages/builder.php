@@ -1,71 +1,61 @@
 <?php
 $page_title = 'Bouquet builder';
 $extra_css = 'builder.css';
+require_once __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/header.php';
+
+$types = [
+    'flower'   => 'Flowers',
+    'greenery' => 'Greenery',
+    'filler'   => 'Fillers',
+    'wrap'     => 'Wrap',
+];
+
+$stmt = db()->query('SELECT id, name, type, color, palette, price, stock FROM flowers WHERE stock > 0 ORDER BY name');
+$grouped = [];
+foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+    $grouped[$row['type']][] = $row;
+}
 ?>
-<main class="builder">
+<div class="builder">
   <h1>Build your bouquet</h1>
   <p>Choose your stems. The total will update as you go.</p>
 
   <form method="post" action="builder.php" class="builder-layout">
-    <!-- CSRF field will go here later -->
+    <?= csrf_field() ?>
 
     <section class="builder-stems" aria-label="Choose stems">
       <p>
         <label for="palette">Colour palette</label>
         <select id="palette" name="palette">
           <option value="">All colours</option>
-          <option value="pink">Pink</option>
-          <option value="white">White</option>
-          <option value="red">Red</option>
+          <option value="warm">Warm</option>
+          <option value="pastel">Pastel</option>
+          <option value="cool">Cool</option>
         </select>
       </p>
 
-      <h2>Flowers</h2>
-      <ul class="stem-list">
-        <li class="stem">
-          <span class="stem-name">Pink rose</span>
-          <span class="stem-price">$2.00</span>
-          <label for="stem-1" class="visually-hidden">Quantity of pink rose</label>
-          <input type="number" id="stem-1" name="stems[1]" min="0" max="50" value="0">
-        </li>
-        <li class="stem">
-          <span class="stem-name">White tulip</span>
-          <span class="stem-price">$1.50</span>
-          <label for="stem-2" class="visually-hidden">Quantity of white tulip</label>
-          <input type="number" id="stem-2" name="stems[2]" min="0" max="50" value="0">
-        </li>
-      </ul>
-
-      <h2>Greenery</h2>
-      <ul class="stem-list">
-        <li class="stem">
-          <span class="stem-name">Eucalyptus</span>
-          <span class="stem-price">$1.00</span>
-          <label for="stem-3" class="visually-hidden">Quantity of eucalyptus</label>
-          <input type="number" id="stem-3" name="stems[3]" min="0" max="50" value="0">
-        </li>
-      </ul>
-
-      <h2>Fillers</h2>
-      <ul class="stem-list">
-        <li class="stem">
-          <span class="stem-name">Baby's breath</span>
-          <span class="stem-price">$0.80</span>
-          <label for="stem-4" class="visually-hidden">Quantity of baby's breath</label>
-          <input type="number" id="stem-4" name="stems[4]" min="0" max="50" value="0">
-        </li>
-      </ul>
-
-      <h2>Wrap</h2>
-      <ul class="stem-list">
-        <li class="stem">
-          <span class="stem-name">Kraft paper</span>
-          <span class="stem-price">$1.20</span>
-          <label for="stem-5" class="visually-hidden">Quantity of kraft paper</label>
-          <input type="number" id="stem-5" name="stems[5]" min="0" max="50" value="0">
-        </li>
-      </ul>
+      <?php foreach ($types as $typeKey => $typeLabel): ?>
+        <?php if (!empty($grouped[$typeKey])): ?>
+          <h2><?= htmlspecialchars($typeLabel) ?></h2>
+          <ul class="stem-list">
+            <?php foreach ($grouped[$typeKey] as $f): ?>
+              <li class="stem" data-palette="<?= htmlspecialchars($f['palette']) ?>">
+                <span class="stem-name"><?= htmlspecialchars($f['name']) ?> (<?= htmlspecialchars($f['color']) ?>)</span>
+                <span class="stem-price">$<?= number_format((float)$f['price'], 2) ?></span>
+                <label for="stem-<?= (int)$f['id'] ?>" class="visually-hidden">Quantity of <?= htmlspecialchars($f['name']) ?></label>
+                <input type="number"
+                       id="stem-<?= (int)$f['id'] ?>"
+                       name="stems[<?= (int)$f['id'] ?>]"
+                       min="0"
+                       max="<?= min(50, (int)$f['stock']) ?>"
+                       value="0"
+                       data-price="<?= number_format((float)$f['price'], 2, '.', '') ?>">
+              </li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
+      <?php endforeach; ?>
     </section>
 
     <aside class="builder-summary" aria-label="Your bouquet">
@@ -74,10 +64,15 @@ require __DIR__ . '/../includes/header.php';
         <label for="bouquet-name">Bouquet name</label>
         <input type="text" id="bouquet-name" name="name" maxlength="100">
       </p>
-      <p class="builder-total">Total: <strong>$0.00</strong></p>
+      <p class="builder-total">Total: <strong id="builder-total">$0.00</strong></p>
       <button type="submit" name="action" value="save">Save bouquet</button>
       <button type="submit" name="action" value="add_to_cart">Add to cart</button>
     </aside>
   </form>
-</main>
+</div>
+<script src="../js/builder.js" defer></script>
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
+    // Save bouquet and Add to cart are added in the next tasks.
+}
 <?php require __DIR__ . '/../includes/footer.php'; ?>
