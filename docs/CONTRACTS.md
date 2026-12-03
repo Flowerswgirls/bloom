@@ -82,3 +82,49 @@ if (!$product) { show_404(); }
 ### Test accounts
 
 `admin@bloom.test` / `Admin123!`, `aigul@bloom.test` and `bakyt@bloom.test` / `Customer123!`
+
+
+## M3 - Aitunuk: builder, cart, checkout
+
+### Cart (session)
+
+```php
+$_SESSION['cart'] = [
+    'products' => [product_id => qty],          // ready-made bouquets from `products`
+    'custom'   => [custom_bouquet_id => qty],   // saved bouquets from `custom_bouquets` (added with the save task)
+];
+```
+
+- The cart stores only ids and quantities. Names and prices are always read from the database.
+- Quantity is 1 to 50 and never more than the stock.
+- Cart count for the header: `array_sum($_SESSION['cart']['products'] ?? []) + array_sum($_SESSION['cart']['custom'] ?? [])`
+
+### Cart POST (`pages/cart.php`)
+
+| Field | Values |
+|-------|--------|
+| `action` | `add`, `update`, `remove`, `clear` |
+| `type` | `product` (`custom` is added with the save task) |
+| `id` | product id (not needed for `clear`) |
+| `qty` | 1 to 50 |
+| `csrf_token` | from `csrf_field()` |
+
+After every POST the page redirects back to `pages/cart.php`, so a refresh never submits twice.
+
+### "Add to cart" form for a product page
+
+```php
+<form method="post" action="<?= e(url('pages/cart.php')) ?>">
+  <?= csrf_field() ?>
+  <input type="hidden" name="action" value="add">
+  <input type="hidden" name="type" value="product">
+  <input type="hidden" name="id" value="<?= (int) $product['id'] ?>">
+  <input type="number" name="qty" min="1" max="50" value="1">
+  <button type="submit">Add to cart</button>
+</form>
+```
+
+### Builder, checkout and orders
+
+The saved-bouquet and order functions (`includes/orders.php`) are added to this section when those tasks are done.
+
