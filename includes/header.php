@@ -21,7 +21,7 @@ if (!empty($_SESSION['cart']) && is_array($_SESSION['cart'])) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e($page_title ?? 'Fialka') ?></title>
-  <link rel="stylesheet" href="<?= e(url('css/style.css')) ?>">
+  <link rel="stylesheet" href="<?= e(url('css/style.css?v=2')) ?>">
   <?php if (!empty($extra_css)): ?>
     <link rel="stylesheet" href="<?= e(url('css/' . ltrim($extra_css, '/'))) ?>">
   <?php endif; ?>
