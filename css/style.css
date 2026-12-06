@@ -288,3 +288,9 @@ main {
     gap: 0.85rem;
   }
 }
+/* Fix double horizontal padding when a page includes .container inside header.php's .container */
+.container .container {
+    padding-left: 0;
+    padding-right: 0;
+    max-width: 100%;
+}
