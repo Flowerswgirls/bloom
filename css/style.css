@@ -370,3 +370,62 @@ main {
     background: var(--surface-alt, #fdf3f6);
     border: 1px solid var(--border, #e5d8dc);
 }
+/* Catalog Header & Filter Bar */
+.catalog-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.results-count {
+    color: var(--muted, #5f585b);
+    font-size: 0.95rem;
+}
+
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.75rem;
+    background: #fff;
+    border: 1px solid var(--border, #e5d8dc);
+    border-radius: 12px;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 160px;
+    flex: 1 1 180px;
+}
+
+.filter-group--search {
+    flex: 2 1 240px;
+}
+
+.filter-group label {
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.filter-group input,
+.filter-group select {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--border, #d8cbd0);
+    border-radius: 8px;
+    font: inherit;
+    background: #fff;
+}
+
+.filter-actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
