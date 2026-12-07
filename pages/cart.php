@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/orders.php';
 
 if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
     $_SESSION['cart'] = ['products' => [], 'custom' => []];
@@ -104,7 +105,7 @@ require __DIR__ . '/../includes/header.php';
         <?php foreach ($items as $item): ?>
           <tr>
             <td><?= e($item['name']) ?></td>
-            <td>$<?= number_format($item['price'], 2) ?></td>
+            <td><?= e(format_price($item['price'])) ?></td>
             <td>
               <form method="post" action="<?= e(url('pages/cart.php')) ?>">
                 <?= csrf_field() ?>
@@ -115,7 +116,7 @@ require __DIR__ . '/../includes/header.php';
                 <button type="submit" name="action" value="update">Update</button>
               </form>
             </td>
-            <td>$<?= number_format($item['subtotal'], 2) ?></td>
+            <td><?= e(format_price($item['subtotal'])) ?></td>
             <td>
               <form method="post" action="<?= e(url('pages/cart.php')) ?>">
                 <?= csrf_field() ?>
@@ -129,7 +130,7 @@ require __DIR__ . '/../includes/header.php';
       </tbody>
     </table>
 
-    <p class="cart-total">Total: <strong>$<?= number_format($total, 2) ?></strong></p>
+    <p class="cart-total">Total: <strong><?= e(format_price($total)) ?></strong></p>
 
     <form method="post" action="<?= e(url('pages/cart.php')) ?>">
       <?= csrf_field() ?>

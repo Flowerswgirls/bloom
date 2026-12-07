@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (qty > max) { qty = max; }
       total += qty * parseFloat(input.dataset.price);
     });
-    totalEl.textContent = '$' + total.toFixed(2);
+    totalEl.textContent = total.toFixed(2) + ' сом';
   }
 
   inputs.forEach(function (input) {

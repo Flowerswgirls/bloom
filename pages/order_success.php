@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/orders.php';
 
 require_login();
 
@@ -36,14 +37,14 @@ require __DIR__ . '/../includes/header.php';
       <?php foreach ($items as $item): ?>
         <tr>
           <td><?= e($item['item_name']) ?></td>
-          <td>$<?= number_format((float) $item['unit_price'], 2) ?></td>
+          <td><?= e(format_price($item['unit_price'])) ?></td>
           <td><?= (int) $item['quantity'] ?></td>
-          <td>$<?= number_format((float) $item['unit_price'] * (int) $item['quantity'], 2) ?></td>
+          <td><?= e(format_price((float) $item['unit_price'] * (int) $item['quantity'])) ?></td>
         </tr>
       <?php endforeach; ?>
     </tbody>
   </table>
-  <p class="cart-total">Total: <strong>$<?= number_format((float) $order['total'], 2) ?></strong></p>
+  <p class="cart-total">Total: <strong><?= e(format_price($order['total'])) ?></strong></p>
 
   <p>
     <a href="<?= e(url('pages/orders.php')) ?>">My orders</a>
@@ -51,5 +52,6 @@ require __DIR__ . '/../includes/header.php';
   </p>
 </section>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
+
 
 

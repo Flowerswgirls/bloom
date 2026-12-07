@@ -83,14 +83,14 @@ require __DIR__ . '/../includes/header.php';
       <?php foreach ($lines as $line): ?>
         <tr>
           <td><?= e($line['name']) ?></td>
-          <td>$<?= number_format($line['price'], 2) ?></td>
+          <td><?= e(format_price($line['price'])) ?></td>
           <td><?= (int) $line['qty'] ?></td>
-          <td>$<?= number_format($line['subtotal'], 2) ?></td>
+          <td><?= e(format_price($line['subtotal'])) ?></td>
         </tr>
       <?php endforeach; ?>
     </tbody>
   </table>
-  <p class="cart-total">Total: <strong>$<?= number_format($total, 2) ?></strong></p>
+  <p class="cart-total">Total: <strong><?= e(format_price($total)) ?></strong></p>
 
   <h2>Delivery details</h2>
   <form method="post" action="<?= e(url('pages/checkout.php')) ?>">
@@ -133,3 +133,4 @@ require __DIR__ . '/../includes/header.php';
   </form>
 </section>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
+
