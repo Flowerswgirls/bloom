@@ -127,4 +127,7 @@ After every POST the page redirects back to `pages/cart.php`, so a refresh never
 ### Builder, checkout and orders
 
 The saved-bouquet and order functions (`includes/orders.php`) are added to this section when those tasks are done.
+### Prices
+
+Show every price with `format_price($amount)` from `includes/orders.php` (it prints `45.00 сом`). Do not type a currency symbol by hand.
 

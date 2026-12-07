@@ -7,6 +7,13 @@
 /**
  * Cart lines: [['type' => 'product'|'custom', 'id', 'name', 'price', 'qty', 'subtotal'], ...]
  */
+if (!function_exists('format_price')) {
+    /** Format a price in som, for example 45.00 сом. */
+    function format_price($amount): string
+    {
+        return number_format((float) $amount, 2) . ' сом';
+    }
+}
 function cart_lines(): array
 {
     $lines = [];
