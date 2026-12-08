@@ -151,3 +151,75 @@ function create_order(int $userId, array $data, array $lines): int
     }
 }
 
+/**
+ * Save a customer's bouquet in one transaction. Returns the new custom_bouquets id.
+ * $stems is [flower_id => quantity] straight from $_POST, so every value is validated here.
+ * Throws RuntimeException with a customer-friendly message.
+ */
+function create_custom_bouquet(int $userId, string $name, array $stems): int
+{
+    if (!validate_length($name, 1, 100)) {
+        throw new RuntimeException('Please give your bouquet a name (1 to 100 characters).');
+    }
+
+    $wanted = [];
+    foreach ($stems as $flowerId => $qty) {
+        $fid = validate_int($flowerId, 1);
+        $q   = validate_int($qty === '' ? 0 : $qty, 0, 50);
+        if ($fid === null || $q === null) {
+            throw new RuntimeException('Some stem quantities are not valid.');
+        }
+        if ($q > 0) {
+            $wanted[$fid] = $q;
+        }
+    }
+    if (!$wanted) {
+        throw new RuntimeException('Choose at least one stem.');
+    }
+    if (array_sum($wanted) > 100) {
+        throw new RuntimeException('A bouquet can have at most 100 stems.');
+    }
+
+    $pdo = db();
+    $pdo->beginTransaction();
+
+    try {
+        $ids   = array_keys($wanted);
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+        $stmt  = $pdo->prepare("SELECT id, stock FROM flowers WHERE id IN ($marks)");
+        $stmt->execute($ids);
+
+        $stock = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $stock[(int) $row['id']] = (int) $row['stock'];
+        }
+        foreach ($wanted as $fid => $q) {
+            if (!isset($stock[$fid])) {
+                throw new RuntimeException('One of the stems does not exist any more.');
+            }
+            if ($stock[$fid] < $q) {
+                throw new RuntimeException('There is not enough stock for one of the stems.');
+            }
+        }
+
+        $stmt = $pdo->prepare('INSERT INTO custom_bouquets (user_id, name) VALUES (?, ?)');
+        $stmt->execute([$userId, $name]);
+        $bouquetId = (int) $pdo->lastInsertId();
+
+        $itemStmt = $pdo->prepare(
+            'INSERT INTO custom_bouquet_items (custom_bouquet_id, flower_id, quantity) VALUES (?, ?, ?)'
+        );
+        foreach ($wanted as $fid => $q) {
+            $itemStmt->execute([$bouquetId, $fid, $q]);
+        }
+
+        $pdo->commit();
+        return $bouquetId;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
+

@@ -104,7 +104,7 @@ $_SESSION['cart'] = [
 | Field | Values |
 |-------|--------|
 | `action` | `add`, `update`, `remove`, `clear` |
-| `type` | `product` (`custom` is added with the save task) |
+| `type` | `product` or `custom` (custom bouquets are added only by the builder, so for them the cart accepts only `update` and `remove`) |
 | `id` | product id (not needed for `clear`) |
 | `qty` | 1 to 50 |
 | `csrf_token` | from `csrf_field()` |
@@ -124,9 +124,14 @@ After every POST the page redirects back to `pages/cart.php`, so a refresh never
 </form>
 ```
 
-### Builder, checkout and orders
+### Builder POST (`pages/builder.php`)
 
-The saved-bouquet and order functions (`includes/orders.php`) are added to this section when those tasks are done.
+Fields: `action` (`save` or `add_to_cart`), `name`, `stems[flower_id] = quantity`, `csrf_token`. Guests are sent to the login page. The server checks every id, quantity (0 to 50, at most 100 stems) and the stock, then saves the bouquet in one transaction in `custom_bouquets` and `custom_bouquet_items`. `add_to_cart` also sets `$_SESSION['cart']['custom'][bouquet_id] = 1`.
+
+### Functions in `includes/orders.php`
+
+`format_price($amount)`, `cart_lines()`, `cart_total($lines)`, `create_order($userId, $data, $lines)`, `create_custom_bouquet($userId, $name, $stems)`.
+
 ### Prices
 
 Show every price with `format_price($amount)` from `includes/orders.php` (it prints `45.00 сом`). Do not type a currency symbol by hand.
