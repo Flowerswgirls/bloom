@@ -1,13 +1,14 @@
-
 <?php
 /**
  * Admin Order Management
  * Owner: Member 4
  *
- * Allows admins to view customer orders and update order statuses.
+ * Allows admins to view customer orders, filter them by status
+ * (GET ?status=...) and update order statuses (POST with CSRF).
  */
 
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/orders.php';
 
 require_admin();
 
@@ -21,6 +22,12 @@ $allowed_statuses = [
     'cancelled'
 ];
 
+/** Address of this page, keeping a valid status filter. */
+function admin_orders_path(string $filter): string
+{
+    return 'admin/orders.php' . ($filter !== '' ? '?status=' . urlencode($filter) : '');
+}
+
 // Handle order status updates.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
@@ -28,9 +35,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $order_id = validate_int(post_str('order_id'), 1);
     $new_status = post_str('status');
 
+    // Return to the same filter the admin was looking at.
+    $return_filter = post_str('filter');
+    if (!in_array($return_filter, $allowed_statuses, true)) {
+        $return_filter = '';
+    }
+
+    // Allowed values are checked on the server, not only in the <select>.
     if ($order_id === null || !in_array($new_status, $allowed_statuses, true)) {
         set_flash('error', 'Invalid order or status.');
-        redirect('admin/orders.php');
+        redirect(admin_orders_path($return_filter));
     }
 
     $stmt = $pdo->prepare(
@@ -43,61 +57,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     ]);
 
     if ($stmt->rowCount() > 0) {
-        set_flash('success', 'Order status updated successfully.');
+        set_flash('success', 'Order #' . $order_id . ' is now ' . ucfirst($new_status) . '.');
     } else {
         // The order may already have this status.
         set_flash('info', 'No changes were made to this order.');
     }
 
-    redirect('admin/orders.php');
+    redirect(admin_orders_path($return_filter));
 }
 
-// Get all orders, newest first.
-$stmt = $pdo->query(
-    'SELECT *
-     FROM orders
-     ORDER BY created_at DESC'
-);
+// Status filter from the URL. Anything unknown means "all orders".
+$filter = get_str('status');
+if (!in_array($filter, $allowed_statuses, true)) {
+    $filter = '';
+}
+
+// Count orders per status for the overview (always over all orders).
+$counts = array_fill_keys($allowed_statuses, 0);
+$stmt = $pdo->query('SELECT status, COUNT(*) AS n FROM orders GROUP BY status');
+foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+    if (isset($counts[$row['status']])) {
+        $counts[$row['status']] = (int) $row['n'];
+    }
+}
+$total_orders = array_sum($counts);
+
+// Get the orders to show, newest first.
+if ($filter !== '') {
+    $stmt = $pdo->prepare(
+        'SELECT *
+         FROM orders
+         WHERE status = ?
+         ORDER BY created_at DESC, id DESC'
+    );
+    $stmt->execute([$filter]);
+} else {
+    $stmt = $pdo->query(
+        'SELECT *
+         FROM orders
+         ORDER BY created_at DESC, id DESC'
+    );
+}
 
 $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Get all order items.
-$stmt = $pdo->query(
-    'SELECT *
-     FROM order_items
-     ORDER BY order_id'
-);
-
-$all_items = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-// Group order items by order ID.
+// Get the items of the orders shown, grouped by order ID.
 $items_by_order = [];
 
-foreach ($all_items as $item) {
-    $items_by_order[$item['order_id']][] = $item;
-}
+if (!empty($orders)) {
+    $ids = array_map('intval', array_column($orders, 'id'));
+    $marks = implode(',', array_fill(0, count($ids), '?'));
 
-// Calculate order statistics.
-$total_orders = count($orders);
-$pending_orders = 0;
-$confirmed_orders = 0;
-$delivered_orders = 0;
-$cancelled_orders = 0;
+    $stmt = $pdo->prepare(
+        "SELECT *
+         FROM order_items
+         WHERE order_id IN ($marks)
+         ORDER BY order_id, id"
+    );
+    $stmt->execute($ids);
 
-foreach ($orders as $order) {
-    switch ($order['status']) {
-        case 'pending':
-            $pending_orders++;
-            break;
-        case 'confirmed':
-            $confirmed_orders++;
-            break;
-        case 'delivered':
-            $delivered_orders++;
-            break;
-        case 'cancelled':
-            $cancelled_orders++;
-            break;
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $item) {
+        $items_by_order[$item['order_id']][] = $item;
     }
 }
 
@@ -111,25 +131,53 @@ require __DIR__ . '/../includes/header.php';
     <h1>Manage Orders</h1>
     <p>View customer orders and manage their statuses.</p>
 
-    <?php show_flash(); ?>
-
     <!-- Order statistics -->
     <div class="card">
         <h2>Order Overview</h2>
 
-        <p>Total Orders: <strong><?= $total_orders ?></strong></p>
-        <p>Pending: <strong><?= $pending_orders ?></strong></p>
-        <p>Confirmed: <strong><?= $confirmed_orders ?></strong></p>
-        <p>Delivered: <strong><?= $delivered_orders ?></strong></p>
-        <p>Cancelled: <strong><?= $cancelled_orders ?></strong></p>
+        <p>Total Orders: <strong><?= (int) $total_orders ?></strong></p>
+        <?php foreach ($allowed_statuses as $status): ?>
+            <p><?= e(ucfirst($status)) ?>: <strong><?= (int) $counts[$status] ?></strong></p>
+        <?php endforeach; ?>
     </div>
 
-    <h2>All Customer Orders</h2>
+    <!-- Status filter (GET, so the filter shows in the URL) -->
+    <form method="GET" action="<?= e(url('admin/orders.php')) ?>" class="card">
+
+        <label for="status-filter">Show orders:</label>
+
+        <select name="status" id="status-filter">
+            <option value="">All statuses (<?= (int) $total_orders ?>)</option>
+            <?php foreach ($allowed_statuses as $status): ?>
+                <option
+                    value="<?= e($status) ?>"
+                    <?= $filter === $status ? 'selected' : '' ?>
+                >
+                    <?= e(ucfirst($status)) ?> (<?= (int) $counts[$status] ?>)
+                </option>
+            <?php endforeach; ?>
+        </select>
+
+        <button type="submit" class="btn">Filter</button>
+
+        <?php if ($filter !== ''): ?>
+            <a href="<?= e(url('admin/orders.php')) ?>">Clear filter</a>
+        <?php endif; ?>
+
+    </form>
+
+    <h2>
+        <?= $filter !== '' ? e(ucfirst($filter)) . ' Orders' : 'All Customer Orders' ?>
+    </h2>
 
     <?php if (empty($orders)): ?>
 
         <div class="card">
-            <p>No orders have been placed yet.</p>
+            <p>
+                <?= $filter !== ''
+                    ? 'There are no ' . e($filter) . ' orders.'
+                    : 'No orders have been placed yet.' ?>
+            </p>
         </div>
 
     <?php else: ?>
@@ -188,7 +236,7 @@ require __DIR__ . '/../includes/header.php';
                                 <?= e($item['item_name']) ?>
                                 —
                                 <?= (int) $item['quantity'] ?> ×
-                                <?= number_format((float) $item['unit_price'], 2) ?> KGS
+                                <?= e(format_price($item['unit_price'])) ?>
                             </li>
                         <?php endforeach; ?>
                     </ul>
@@ -197,7 +245,7 @@ require __DIR__ . '/../includes/header.php';
 
                 <p>
                     <strong>Total:</strong>
-                    <?= number_format((float) $order['total'], 2) ?> KGS
+                    <?= e(format_price($order['total'])) ?>
                 </p>
 
                 <p>
@@ -215,6 +263,8 @@ require __DIR__ . '/../includes/header.php';
                         name="order_id"
                         value="<?= (int) $order['id'] ?>"
                     >
+
+                    <input type="hidden" name="filter" value="<?= e($filter) ?>">
 
                     <label for="status-<?= (int) $order['id'] ?>">
                         Update Status:
