@@ -32,11 +32,77 @@ if (!$user) {
     redirect('pages/login.php');
 }
 
-// Store validation errors here.
+// Store validation errors here (one list per form).
 $errors = [];
+$passwordErrors = [];
+
+// The page has two forms; a hidden "form" field says which one was sent.
+$isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
+$submittedForm = $isPost ? post_str('form') : '';
+
+// Process the password form.
+if ($isPost && $submittedForm === 'password') {
+
+    // Check that the submitted form has a valid CSRF token.
+    verify_csrf();
+
+    // Passwords are read as raw strings (never trimmed).
+    $currentPassword = isset($_POST['current_password']) && is_string($_POST['current_password'])
+        ? $_POST['current_password'] : '';
+    $newPassword = isset($_POST['new_password']) && is_string($_POST['new_password'])
+        ? $_POST['new_password'] : '';
+    $confirmPassword = isset($_POST['new_password_confirm']) && is_string($_POST['new_password_confirm'])
+        ? $_POST['new_password_confirm'] : '';
+
+    // Load the current hash for this user only (id from the session).
+    $hashStmt = $pdo->prepare('SELECT password_hash FROM users WHERE id = ? LIMIT 1');
+    $hashStmt->execute([$userId]);
+    $currentHash = (string) $hashStmt->fetchColumn();
+
+    // The current password must be correct before anything changes.
+    if (!password_verify($currentPassword, $currentHash)) {
+        $passwordErrors[] = 'Your current password is incorrect.';
+    }
+
+    // Same rules as registration: 8 to 72 characters, letters and digits.
+    if (strlen($newPassword) < 8 || strlen($newPassword) > 72) {
+        $passwordErrors[] = 'The new password must be between 8 and 72 characters.';
+    } elseif (!preg_match('/[A-Za-z]/', $newPassword) || !preg_match('/\d/', $newPassword)) {
+        $passwordErrors[] = 'The new password must contain at least one letter and one digit.';
+    }
+
+    if ($newPassword !== $confirmPassword) {
+        $passwordErrors[] = 'The two new passwords do not match.';
+    }
+
+    if (empty($passwordErrors) && password_verify($newPassword, $currentHash)) {
+        $passwordErrors[] = 'The new password must be different from the current one.';
+    }
+
+    // Save the new hash only if all checks passed.
+    if (empty($passwordErrors)) {
+
+        try {
+
+            $update = $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
+            $update->execute([password_hash($newPassword, PASSWORD_DEFAULT), $userId]);
+
+            // Give the session a new id after a credential change.
+            session_regenerate_id(true);
+
+            set_flash('success', 'Your password has been changed.');
+            redirect('pages/account.php');
+
+        } catch (PDOException $exception) {
+
+            // Do not expose database errors to the user.
+            $passwordErrors[] = 'Something went wrong while changing your password. Please try again.';
+        }
+    }
+}
 
 // Process the profile form.
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($isPost && $submittedForm !== 'password') {
 
     // Check that the submitted form has a valid CSRF token.
     verify_csrf();
@@ -133,6 +199,7 @@ require_once __DIR__ . '/../includes/header.php';
           class="auth-form">
 
         <?= csrf_field() ?>
+        <input type="hidden" name="form" value="profile">
 
         <div class="form-row">
             <label for="name">Full name</label>
@@ -162,6 +229,77 @@ require_once __DIR__ . '/../includes/header.php';
 
         <button type="submit" class="btn btn-primary">
             Save Changes
+        </button>
+
+    </form>
+
+</section>
+
+<section class="card">
+
+    <h2>Change Password</h2>
+
+    <?php if (!empty($passwordErrors)): ?>
+        <div class="flash flash-error" role="alert">
+            <strong>Please correct the following:</strong>
+
+            <ul>
+                <?php foreach ($passwordErrors as $error): ?>
+                    <li><?= e($error) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
+
+    <form method="POST" action="<?= e(url('pages/account.php')) ?>"
+          class="auth-form">
+
+        <?= csrf_field() ?>
+        <input type="hidden" name="form" value="password">
+
+        <div class="form-row">
+            <label for="current_password">Current password</label>
+
+            <input
+                type="password"
+                id="current_password"
+                name="current_password"
+                autocomplete="current-password"
+                required
+            >
+        </div>
+
+        <div class="form-row">
+            <label for="new_password">New password</label>
+
+            <input
+                type="password"
+                id="new_password"
+                name="new_password"
+                minlength="8"
+                maxlength="72"
+                autocomplete="new-password"
+                required
+            >
+            <small>At least 8 characters, with a letter and a digit.</small>
+        </div>
+
+        <div class="form-row">
+            <label for="new_password_confirm">Repeat new password</label>
+
+            <input
+                type="password"
+                id="new_password_confirm"
+                name="new_password_confirm"
+                minlength="8"
+                maxlength="72"
+                autocomplete="new-password"
+                required
+            >
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Change Password
         </button>
 
     </form>
