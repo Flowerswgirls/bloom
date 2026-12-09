@@ -21,7 +21,7 @@ if (!$product) {
     exit;
 }
 
-$page_title = $product['name'] . ' — Bloom';
+$page_title = $product['name'] . ' — Fialka';
 require __DIR__ . '/../includes/header.php';
 ?>
 
@@ -52,7 +52,7 @@ require __DIR__ . '/../includes/header.php';
         <h1 class="product-detail__title"><?= e($product['name']) ?></h1>
 
         <p class="product-detail__price">
-            <?= e(number_format((float) $product['price'], 0)) ?> som
+            <?= e(number_format((float) $product['price'], 0, '.', ' ')) ?> som
         </p>
 
         <p class="product-detail__description">

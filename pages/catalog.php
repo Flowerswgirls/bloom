@@ -125,7 +125,7 @@ require __DIR__ . '/../includes/header.php';
                         </a>
                     </h2>
                     <p class="product-card__price">
-                        <?= e(number_format((float) $p['price'], 0)) ?> som
+                        <?= e(number_format((float) $p['price'], 0, '.', ' ')) ?> som
                     </p>
                 </div>
             </article>

@@ -119,11 +119,51 @@ main {
 
 /* Footer */
 .site-footer {
+    margin-top: 3rem;
   background: var(--bg-surface);
   border-top: 1px solid var(--border-subtle);
   padding: 1.5rem 0;
   color: var(--text-muted);
   font-size: 0.88rem;
+}
+
+.site-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem 2rem;
+}
+
+.site-footer__brand {
+  font-weight: 700;
+  color: var(--primary, #b84a6a);
+  text-decoration: none;
+  font-size: 1.15rem;
+}
+
+.site-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.site-footer__links a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.site-footer__links a:hover {
+  color: var(--primary, #b84a6a);
+  text-decoration: underline;
+}
+
+.site-footer__copy {
+  margin: 1rem 0 0;
+  font-size: 0.82rem;
 }
 
 /* Flash Messages */
