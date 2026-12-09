@@ -3,7 +3,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      Bloom — Handcrafted bouquets &amp; custom floral arrangements.
+      Fialka — Handcrafted bouquets &amp; custom floral arrangements.
     </div>
   </footer>
 

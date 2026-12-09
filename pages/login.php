@@ -80,9 +80,12 @@ require __DIR__ . '/../includes/header.php';
                    maxlength="72" autocomplete="current-password" required>
         </div>
 
-        <button type="submit" class="btn">Log in</button>
+        <button type="submit" class="btn btn-primary">Log in</button>
     </form>
 
-    <p>New to Bloom? <a href="<?= e(url('pages/register.php')) ?>">Create an account</a></p>
+    <p>New to Bloom?</p>
+    <form method="get" action="<?= e(url('pages/register.php')) ?>" class="auth-form">
+        <button type="submit" class="btn btn-primary">Register</button>
+    </form>
 </section>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

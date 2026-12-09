@@ -20,8 +20,8 @@ if (!empty($_SESSION['cart']) && is_array($_SESSION['cart'])) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?= e($page_title ?? 'Bloom') ?></title>
-  <link rel="stylesheet" href="<?= e(url('css/style.css')) ?>">
+  <title><?= e($page_title ?? 'Fialka') ?></title>
+  <link rel="stylesheet" href="<?= e(url('css/style.css?v=2')) ?>">
   <?php if (!empty($extra_css)): ?>
     <link rel="stylesheet" href="<?= e(url('css/' . ltrim($extra_css, '/'))) ?>">
   <?php endif; ?>
@@ -29,7 +29,7 @@ if (!empty($_SESSION['cart']) && is_array($_SESSION['cart'])) {
 <body>
   <header class="site-header">
     <div class="container nav-bar">
-      <a href="<?= e(url('index.php')) ?>" class="brand-logo">Bloom</a>
+      <a href="<?= e(url('index.php')) ?>" class="brand-logo">Fialka</a>
 
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation">
         ☰
