@@ -198,30 +198,22 @@ INSERT INTO users (id, name, email, password_hash, role, created_at) VALUES
 (2, 'Aigul S.',    'aigul@bloom.test', '$2y$10$m7RHYyXeqXMhraj33EQFcON6Ob6PiTZBK/ZtP.sUGwOjwJy2m99Q2', 'customer', '2026-11-21 12:30:00'),
 (3, 'Bakyt T.',    'bakyt@bloom.test', '$2y$10$m7RHYyXeqXMhraj33EQFcON6Ob6PiTZBK/ZtP.sUGwOjwJy2m99Q2', 'customer', '2026-11-22 18:10:00');
 
--- categories (5)
+-- categories (3)
 INSERT INTO categories (id, name) VALUES
 (1, 'Roses'),
-(2, 'Spring Flowers'),
 (3, 'Mixed Bouquets'),
-(4, 'Wedding'),
-(5, 'Premium Gifts');
+(4, 'Wedding');
 
--- products (14, one of them out of stock to test the disabled button)
+
+-- products (7, one for each photo in images/; one is out of stock to test the disabled button)
 INSERT INTO products (id, category_id, name, description, price, stock, image, is_featured) VALUES
-(1,  1, 'Classic Red Roses (12)',      'Twelve long-stem red roses wrapped in kraft paper. A timeless way to say I love you.',            45.00, 15, 'placeholder.jpg', 1),
-(2,  1, 'Pink Garden Roses (15)',      'Fifteen soft pink roses with fresh eucalyptus and a satin ribbon.',                               52.00, 12, 'placeholder.jpg', 1),
-(3,  1, 'White Rose Elegance (10)',    'Ten pure white roses, simple and elegant. Perfect for anniversaries and condolences.',            38.00, 20, 'placeholder.jpg', 0),
-(4,  2, 'Tulip Spring Joy (15)',       'Fifteen mixed tulips in red and yellow that bring spring into any room.',                         29.00, 25, 'placeholder.jpg', 1),
-(5,  2, 'Daffodil Sunshine (20)',      'Twenty bright daffodils tied with natural twine.',                                                24.00, 18, 'placeholder.jpg', 0),
-(6,  2, 'Hyacinth and Tulip Mix',      'A fragrant mix of hyacinths and tulips in pastel colours.',                                       27.50, 14, 'placeholder.jpg', 0),
-(7,  3, 'Wild Meadow Mix',             'A loose field-style bouquet with chamomile, lavender and seasonal flowers.',                      34.00, 14, 'placeholder.jpg', 1),
-(8,  3, 'Sunset Gerbera Bouquet',      'Warm orange and yellow gerberas with green leaves and a kraft wrap.',                             31.50, 10, 'placeholder.jpg', 0),
-(9,  3, 'Lavender Dreams',             'Lavender, statice and white roses in a calm purple palette.',                                     36.00,  8, 'placeholder.jpg', 0),
-(10, 4, 'Bridal Peony Cascade',        'A cascading bridal bouquet of peonies and roses with trailing greenery.',                         89.00,  5, 'placeholder.jpg', 1),
-(11, 4, 'White Wedding Classic',       'White roses, lilies and baby''s breath in a hand-tied bouquet.',                                  75.00,  6, 'placeholder.jpg', 0),
-(12, 4, 'Bridesmaid Posy',             'A small posy of pastel roses and waxflower for the bridesmaids.',                                 28.00, 12, 'placeholder.jpg', 0),
-(13, 5, 'Luxury Orchid and Rose Box',  'Purple orchids and red roses arranged in a luxury gift box.',                                    120.00,  4, 'placeholder.jpg', 1),
-(14, 5, 'Grand Garden Basket',         'A large basket of seasonal flowers. Currently out of stock.',                                     98.00,  0, 'placeholder.jpg', 0);
+(1, 1, 'Classic Red Roses (12)',        'Twelve red roses wrapped in cream paper. A timeless way to say I love you.',                      45.00, 15, 'product1.jpg', 1),
+(2, 3, 'White Chrysanthemum Charm',     'Fresh white chrysanthemums in soft pink wrapping. Light, simple and cheerful.',                   34.00, 14, 'product2.jpg', 1),
+(3, 3, 'Magenta Rose and Hydrangea',    'Bright magenta spray roses with white hydrangea in pink wrapping.',                               42.00, 10, 'product3.jpg', 1),
+(4, 3, 'Purple Chrysanthemum Mix',      'Purple and white chrysanthemums in a calm, rich palette. Currently out of stock.',                33.00,  0, 'product4.jpg', 0),
+(5, 4, 'Bridal Hydrangea Bouquet',      'White hydrangea with soft pink spray roses. A gentle choice for weddings.',                       75.00,  6, 'product5.jpg', 1),
+(6, 1, 'Pink and Cream Roses',          'Pink and cream roses wrapped in pink paper with a satin ribbon.',                                 52.00, 12, 'product6.jpg', 1),
+(7, 1, 'White Roses in Pink Wrap',      'Pure white roses in a hot pink wrap. Perfect for anniversaries and birthdays.',                   28.00, 20, 'product7.jpg', 0);
 
 -- flowers (28 stems: 12 flower, 5 greenery, 5 filler, 6 wrap)
 INSERT INTO flowers (id, name, type, color, palette, price, stock) VALUES
@@ -272,8 +264,8 @@ INSERT INTO orders (id, user_id, customer_name, phone, address, delivery_date, n
 INSERT INTO order_items (order_id, product_id, custom_bouquet_id, item_name, unit_price, quantity) VALUES
 (1, 1,    NULL, 'Classic Red Roses (12)', 45.00, 1),
 (1, NULL, 1,    'My Spring Mix',          18.40, 1),
-(2, 7,    NULL, 'Wild Meadow Mix',        34.00, 1),
-(2, 12,   NULL, 'Bridesmaid Posy',        28.00, 1);
+(2, 2,    NULL, 'White Chrysanthemum Charm', 34.00, 1),
+(2, 7,    NULL, 'White Roses in Pink Wrap', 28.00, 1);
 
 -- two contact messages
 INSERT INTO messages (name, email, message, is_read, created_at) VALUES
