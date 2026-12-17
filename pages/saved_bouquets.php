@@ -16,6 +16,12 @@ require_once __DIR__ . '/../includes/orders.php';
 // Only logged-in users can access this page.
 require_login();
 
+// Saved bouquets are for shoppers; send admins to their dashboard.
+if (is_admin()) {
+    set_flash('info', 'Saved bouquets are for customers. This is the admin dashboard.');
+    redirect('admin/index.php');
+}
+
 $pdo = db();
 
 // The user id always comes from the session, never from the form.

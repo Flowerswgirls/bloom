@@ -10,6 +10,12 @@ require_once __DIR__ . '/../includes/auth.php';
 // Only logged-in customers can view their order history.
 require_login();
 
+// Admins do not shop: they see every customer order in the admin panel.
+if (is_admin()) {
+    set_flash('info', 'Admins manage all customer orders in the admin panel.');
+    redirect('admin/orders.php');
+}
+
 $pdo = db();
 
 // Get the ID of the currently logged-in user.

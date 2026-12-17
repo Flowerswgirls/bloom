@@ -18,10 +18,15 @@ require_login();
 $accountNavUser = current_user();
 $accountNavCurrent = basename($_SERVER['SCRIPT_NAME'] ?? '');
 $accountNavLinks = [
-    ['Profile',        'pages/account.php',        'account.php'],
-    ['My orders',      'pages/orders.php',         'orders.php'],
-    ['Saved bouquets', 'pages/saved_bouquets.php', 'saved_bouquets.php'],
+    ['Profile', 'pages/account.php', 'account.php'],
 ];
+
+// Orders and saved bouquets are for shoppers. An admin manages all orders
+// in the admin panel instead, so the admin only gets Profile here.
+if (!is_admin()) {
+    $accountNavLinks[] = ['My orders',      'pages/orders.php',         'orders.php'];
+    $accountNavLinks[] = ['Saved bouquets', 'pages/saved_bouquets.php', 'saved_bouquets.php'];
+}
 ?>
 <div class="account-layout">
 
