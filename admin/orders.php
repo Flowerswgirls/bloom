@@ -123,7 +123,9 @@ if (!empty($orders)) {
 
 $page_title = 'Manage Orders';
 
+$extra_css = 'admin.css';
 require __DIR__ . '/../includes/header.php';
+require __DIR__ . '/_nav.php';
 ?>
 
 <section class="container">

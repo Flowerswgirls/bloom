@@ -95,7 +95,9 @@ $stats = $statsQuery->fetch();
 
 // Load the shared page layout.
 $page_title = 'Manage Messages | Bloom';
+$extra_css = 'admin.css';
 require_once __DIR__ . '/../includes/header.php';
+require __DIR__ . '/_nav.php';
 ?>
 
 <section>

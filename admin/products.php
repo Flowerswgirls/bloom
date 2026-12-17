@@ -169,7 +169,9 @@ function getStockStatus(int $stock): string
 
 $page_title = 'Manage Products | Bloom';
 
+$extra_css = 'admin.css';
 require_once __DIR__ . '/../includes/header.php';
+require __DIR__ . '/_nav.php';
 ?>
 
 <!-- Page heading -->
