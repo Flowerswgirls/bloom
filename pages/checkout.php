@@ -46,9 +46,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors['delivery_date'] = 'Please choose a delivery date.';
     } else {
         $today = new DateTime('today');
-        $limit = (new DateTime('today'))->modify('+60 days');
+        $limit = (new DateTime('today'))->modify('+30 days');
         if ($date < $today || $date > $limit) {
-            $errors['delivery_date'] = 'Choose a date from today up to 60 days ahead.';
+            $errors['delivery_date'] = 'Choose a date from today up to 30 days ahead.';
         }
     }
 
@@ -68,6 +68,12 @@ $extra_css  = 'builder.css';
 require __DIR__ . '/../includes/header.php';
 ?>
 <section class="container checkout">
+  <ol class="steps" aria-label="Order steps">
+    <li class="steps-item is-done">1. Cart</li>
+    <li class="steps-item is-current">2. Checkout</li>
+    <li class="steps-item">3. Confirmation</li>
+  </ol>
+
   <h1>Checkout</h1>
 
   <?php if (isset($errors['form'])): ?>
@@ -75,22 +81,26 @@ require __DIR__ . '/../includes/header.php';
   <?php endif; ?>
 
   <h2>Your order</h2>
-  <table class="cart-table">
-    <thead>
-      <tr><th>Item</th><th>Price</th><th>Quantity</th><th>Subtotal</th></tr>
-    </thead>
-    <tbody>
-      <?php foreach ($lines as $line): ?>
-        <tr>
-          <td><?= e($line['name']) ?></td>
-          <td><?= e(format_price($line['price'])) ?></td>
-          <td><?= (int) $line['qty'] ?></td>
-          <td><?= e(format_price($line['subtotal'])) ?></td>
-        </tr>
-      <?php endforeach; ?>
-    </tbody>
-  </table>
+  <div class="table-scroll">
+    <table class="cart-table">
+      <thead>
+        <tr><th>Item</th><th>Price</th><th>Quantity</th><th>Subtotal</th></tr>
+      </thead>
+      <tbody>
+        <?php foreach ($lines as $line): ?>
+          <tr>
+            <td><?= e($line['name']) ?></td>
+            <td><?= e(format_price($line['price'])) ?></td>
+            <td><?= (int) $line['qty'] ?></td>
+            <td><?= e(format_price($line['subtotal'])) ?></td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
   <p class="cart-total">Total: <strong><?= e(format_price($total)) ?></strong></p>
+
+  <p><span class="payment-note">Payment: cash on delivery</span></p>
 
   <h2>Delivery details</h2>
   <form method="post" action="<?= e(url('pages/checkout.php')) ?>">
@@ -104,18 +114,18 @@ require __DIR__ . '/../includes/header.php';
 
     <p>
       <label for="phone">Phone</label><br>
-      <input type="text" id="phone" name="phone" maxlength="30" value="<?= e($values['phone']) ?>" required>
+      <input type="text" id="phone" name="phone" maxlength="30" value="<?= e($values['phone']) ?>" placeholder="+996 555 123 456" required>
       <?php if (isset($errors['phone'])): ?><br><span role="alert"><?= e($errors['phone']) ?></span><?php endif; ?>
     </p>
 
     <p>
       <label for="address">Delivery address</label><br>
-      <input type="text" id="address" name="address" maxlength="255" value="<?= e($values['address']) ?>" required>
+      <input type="text" id="address" name="address" maxlength="255" value="<?= e($values['address']) ?>" placeholder="Street, house, apartment" required>
       <?php if (isset($errors['address'])): ?><br><span role="alert"><?= e($errors['address']) ?></span><?php endif; ?>
     </p>
 
     <p>
-      <label for="delivery_date">Delivery date</label><br>
+      <label for="delivery_date">Delivery date (within 30 days)</label><br>
       <input type="date" id="delivery_date" name="delivery_date" value="<?= e($values['delivery_date']) ?>" required>
       <?php if (isset($errors['delivery_date'])): ?><br><span role="alert"><?= e($errors['delivery_date']) ?></span><?php endif; ?>
     </p>
@@ -126,11 +136,10 @@ require __DIR__ . '/../includes/header.php';
       <?php if (isset($errors['note'])): ?><br><span role="alert"><?= e($errors['note']) ?></span><?php endif; ?>
     </p>
 
-    <p>
-      <button type="submit">Place order</button>
-      <a href="<?= e(url('pages/cart.php')) ?>">Back to cart</a>
-    </p>
+    <div class="actions">
+      <a href="<?= e(url('pages/cart.php')) ?>" class="btn">← Back to cart</a>
+      <button type="submit" class="btn btn-primary btn-large">Place order</button>
+    </div>
   </form>
 </section>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
-

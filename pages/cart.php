@@ -80,66 +80,74 @@ $extra_css  = 'builder.css';
 require __DIR__ . '/../includes/header.php';
 ?>
 <section class="container cart">
+  <ol class="steps" aria-label="Order steps">
+    <li class="steps-item is-current">1. Cart</li>
+    <li class="steps-item">2. Checkout</li>
+    <li class="steps-item">3. Confirmation</li>
+  </ol>
+
   <h1>Your cart</h1>
 
   <?php if (!$items): ?>
     <p>Your cart is empty.</p>
-    <p><a href="<?= e(url('pages/catalog.php')) ?>">Browse the catalog</a></p>
+    <p><a href="<?= e(url('pages/catalog.php')) ?>" class="btn btn-primary">Browse the catalog</a></p>
   <?php else: ?>
-    <table class="cart-table">
-      <thead>
-        <tr>
-          <th>Item</th>
-          <th>Price</th>
-          <th>Quantity</th>
-          <th>Subtotal</th>
-          <th><span class="visually-hidden">Remove</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php foreach ($items as $item): ?>
-          <?php $rowId = $item['type'] . '-' . (int) $item['id']; ?>
+    <div class="table-scroll">
+      <table class="cart-table">
+        <thead>
           <tr>
-            <td>
-              <?= e($item['name']) ?>
-              <?php if ($item['type'] === 'custom'): ?><small>(your custom bouquet)</small><?php endif; ?>
-            </td>
-            <td><?= e(format_price($item['price'])) ?></td>
-            <td>
-              <form method="post" action="<?= e(url('pages/cart.php')) ?>">
-                <?= csrf_field() ?>
-                <input type="hidden" name="type" value="<?= e($item['type']) ?>">
-                <input type="hidden" name="id" value="<?= (int) $item['id'] ?>">
-                <label for="qty-<?= e($rowId) ?>" class="visually-hidden">Quantity of <?= e($item['name']) ?></label>
-                <input type="number" id="qty-<?= e($rowId) ?>" name="qty" min="1" max="50" value="<?= (int) $item['qty'] ?>">
-                <button type="submit" name="action" value="update">Update</button>
-              </form>
-            </td>
-            <td><?= e(format_price($item['subtotal'])) ?></td>
-            <td>
-              <form method="post" action="<?= e(url('pages/cart.php')) ?>">
-                <?= csrf_field() ?>
-                <input type="hidden" name="type" value="<?= e($item['type']) ?>">
-                <input type="hidden" name="id" value="<?= (int) $item['id'] ?>">
-                <button type="submit" name="action" value="remove">Remove</button>
-              </form>
-            </td>
+            <th>Item</th>
+            <th>Price</th>
+            <th>Quantity</th>
+            <th>Subtotal</th>
+            <th><span class="visually-hidden">Remove</span></th>
           </tr>
-        <?php endforeach; ?>
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          <?php foreach ($items as $item): ?>
+            <?php $rowId = $item['type'] . '-' . (int) $item['id']; ?>
+            <tr>
+              <td>
+                <?= e($item['name']) ?>
+                <?php if ($item['type'] === 'custom'): ?><small>(your custom bouquet)</small><?php endif; ?>
+              </td>
+              <td><?= e(format_price($item['price'])) ?></td>
+              <td>
+                <form method="post" action="<?= e(url('pages/cart.php')) ?>">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="type" value="<?= e($item['type']) ?>">
+                  <input type="hidden" name="id" value="<?= (int) $item['id'] ?>">
+                  <label for="qty-<?= e($rowId) ?>" class="visually-hidden">Quantity of <?= e($item['name']) ?></label>
+                  <input type="number" id="qty-<?= e($rowId) ?>" name="qty" min="1" max="50" value="<?= (int) $item['qty'] ?>">
+                  <button type="submit" name="action" value="update" class="btn btn-small">Update</button>
+                </form>
+              </td>
+              <td><?= e(format_price($item['subtotal'])) ?></td>
+              <td>
+                <form method="post" action="<?= e(url('pages/cart.php')) ?>">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="type" value="<?= e($item['type']) ?>">
+                  <input type="hidden" name="id" value="<?= (int) $item['id'] ?>">
+                  <button type="submit" name="action" value="remove" class="btn btn-small btn-danger">Remove</button>
+                </form>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
 
     <p class="cart-total">Total: <strong><?= e(format_price($total)) ?></strong></p>
 
     <form method="post" action="<?= e(url('pages/cart.php')) ?>">
       <?= csrf_field() ?>
-      <button type="submit" name="action" value="clear">Clear cart</button>
+      <button type="submit" name="action" value="clear" class="btn btn-small btn-danger">Clear cart</button>
     </form>
 
-    <p>
-      <a href="<?= e(url('pages/catalog.php')) ?>">Continue shopping</a>
-      <a href="<?= e(url('pages/checkout.php')) ?>" class="button">Go to checkout</a>
-    </p>
+    <div class="actions">
+      <a href="<?= e(url('pages/catalog.php')) ?>" class="btn">← Continue shopping</a>
+      <a href="<?= e(url('pages/checkout.php')) ?>" class="btn btn-primary btn-large">Go to checkout →</a>
+    </div>
   <?php endif; ?>
 </section>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
