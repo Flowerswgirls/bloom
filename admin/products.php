@@ -372,5 +372,6 @@ require __DIR__ . '/_nav.php';
 
 <?php
 // Load the shared footer to close the page layout.
+require __DIR__ . '/_nav_end.php';
 require_once __DIR__ . '/../includes/footer.php';
 ?>

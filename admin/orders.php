@@ -301,4 +301,5 @@ require __DIR__ . '/_nav.php';
 
 </section>
 
+<?php require __DIR__ . '/_nav_end.php'; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

@@ -224,5 +224,6 @@ require __DIR__ . '/_nav.php';
 
 <?php
 // Load the shared footer.
+require __DIR__ . '/_nav_end.php';
 require_once __DIR__ . '/../includes/footer.php';
 ?>

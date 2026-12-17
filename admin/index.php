@@ -1,0 +1,198 @@
+<?php
+/**
+ * Admin Dashboard
+ * Owner: Aruuke (M4).
+ *
+ * The first admin screen: what needs attention (new orders, unread
+ * messages, stock) and the latest orders. Read-only: every change is
+ * made on the Orders, Products and Messages pages.
+ */
+
+require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/orders.php';
+
+require_admin();
+
+$pdo = db();
+
+// --------------------------------------------------
+// Numbers for the overview cards
+// --------------------------------------------------
+
+$pendingOrders = (int) $pdo->query(
+    "SELECT COUNT(*) FROM orders WHERE status = 'pending'"
+)->fetchColumn();
+
+$unreadMessages = (int) $pdo->query(
+    'SELECT COUNT(*) FROM messages WHERE is_read = 0'
+)->fetchColumn();
+
+$stock = $pdo->query(
+    'SELECT
+        COALESCE(SUM(stock = 0), 0)              AS out_of_stock,
+        COALESCE(SUM(stock BETWEEN 1 AND 5), 0)  AS low_stock
+     FROM products'
+)->fetch(PDO::FETCH_ASSOC);
+
+$outOfStock = (int) $stock['out_of_stock'];
+$lowStock   = (int) $stock['low_stock'];
+
+// Money from orders that were not cancelled.
+$revenue = (float) $pdo->query(
+    "SELECT COALESCE(SUM(total), 0) FROM orders WHERE status <> 'cancelled'"
+)->fetchColumn();
+
+// --------------------------------------------------
+// Latest orders and products that need restocking
+// --------------------------------------------------
+
+$latestOrders = $pdo->query(
+    'SELECT id, customer_name, total, status, created_at, delivery_date
+     FROM orders
+     ORDER BY created_at DESC, id DESC
+     LIMIT 5'
+)->fetchAll(PDO::FETCH_ASSOC);
+
+$restock = $pdo->query(
+    'SELECT id, name, stock
+     FROM products
+     WHERE stock <= 5
+     ORDER BY stock ASC, name ASC
+     LIMIT 5'
+)->fetchAll(PDO::FETCH_ASSOC);
+
+$page_title = 'Admin Dashboard';
+$extra_css = 'admin.css';
+
+require_once __DIR__ . '/../includes/header.php';
+require __DIR__ . '/_nav.php';
+?>
+
+<h1>Dashboard</h1>
+<p>What needs your attention today.</p>
+
+<!-- Overview cards: each one opens the page where it can be handled. -->
+<div class="admin-stats">
+
+    <a class="admin-stat <?= $pendingOrders > 0 ? 'is-attention' : '' ?>"
+       href="<?= e(url('admin/orders.php?status=pending')) ?>">
+        <span class="admin-stat-value"><?= $pendingOrders ?></span>
+        <span class="admin-stat-label">
+            New <?= $pendingOrders === 1 ? 'order' : 'orders' ?> waiting
+        </span>
+    </a>
+
+    <a class="admin-stat <?= $unreadMessages > 0 ? 'is-attention' : '' ?>"
+       href="<?= e(url('admin/messages.php')) ?>">
+        <span class="admin-stat-value"><?= $unreadMessages ?></span>
+        <span class="admin-stat-label">
+            Unread <?= $unreadMessages === 1 ? 'message' : 'messages' ?>
+        </span>
+    </a>
+
+    <a class="admin-stat"
+       href="<?= e(url('admin/products.php?stock=out_of_stock')) ?>">
+        <span class="admin-stat-value"><?= $outOfStock ?></span>
+        <span class="admin-stat-label">
+            Out of stock<?= $lowStock > 0 ? ' · ' . $lowStock . ' low' : '' ?>
+        </span>
+    </a>
+
+    <div class="admin-stat">
+        <span class="admin-stat-value"><?= e(format_price($revenue)) ?></span>
+        <span class="admin-stat-label">Total sales (not cancelled)</span>
+    </div>
+
+</div>
+
+<!-- Latest orders -->
+<div class="admin-section-head">
+    <h2>Latest orders</h2>
+    <a href="<?= e(url('admin/orders.php')) ?>">All orders →</a>
+</div>
+
+<?php if (empty($latestOrders)): ?>
+
+    <p>No orders have been placed yet.</p>
+
+<?php else: ?>
+
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th scope="col">Order</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Placed</th>
+                    <th scope="col">Delivery</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($latestOrders as $order): ?>
+                    <tr>
+                        <td>#<?= (int) $order['id'] ?></td>
+                        <td><?= e($order['customer_name']) ?></td>
+                        <td><?= e(date('d M Y, H:i', strtotime($order['created_at']))) ?></td>
+                        <td><?= e($order['delivery_date'] ?? '—') ?></td>
+                        <td><?= e(format_price($order['total'])) ?></td>
+                        <td>
+                            <span class="admin-status <?= $order['status'] === 'pending' ? 'is-pending' : '' ?>">
+                                <?= e(ucfirst($order['status'])) ?>
+                            </span>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+
+<?php endif; ?>
+
+<!-- Products that need restocking -->
+<div class="admin-section-head">
+    <h2>Stock to check</h2>
+    <a href="<?= e(url('admin/products.php')) ?>">All products →</a>
+</div>
+
+<?php if (empty($restock)): ?>
+
+    <p>All products have more than 5 in stock.</p>
+
+<?php else: ?>
+
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th scope="col">Product</th>
+                    <th scope="col">In stock</th>
+                    <th scope="col"><span class="visually-hidden">Action</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($restock as $product): ?>
+                    <tr>
+                        <td><?= e($product['name']) ?></td>
+                        <td>
+                            <?php if ((int) $product['stock'] === 0): ?>
+                                <span class="admin-status is-pending">Out of stock</span>
+                            <?php else: ?>
+                                <?= (int) $product['stock'] ?> left
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <a href="<?= e(url('admin/product_form.php?id=' . (int) $product['id'])) ?>">Edit</a>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+
+<?php endif; ?>
+
+<?php
+require __DIR__ . '/_nav_end.php';
+require_once __DIR__ . '/../includes/footer.php';
