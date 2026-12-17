@@ -1,0 +1,210 @@
+/* Admin pages. Owner: Aruuke (M4). Uses the colour variables from style.css. */
+
+/* ---------- Layout: sidebar + content ---------- */
+
+.admin-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.admin-main {
+  min-width: 0;
+}
+
+/* ---------- Sidebar ---------- */
+
+.admin-sidebar {
+  position: sticky;
+  top: 24px;
+  padding: 20px 12px;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.admin-sidebar-title {
+  margin: 0 0 12px;
+  padding: 0 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.admin-sidebar ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-sidebar li + li {
+  margin-top: 4px;
+}
+
+.admin-sidebar nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-main);
+  text-decoration: none;
+}
+
+.admin-sidebar nav a:hover {
+  background: var(--bg-blush);
+}
+
+.admin-sidebar nav a.is-active {
+  background: var(--bg-blush);
+  color: var(--brand-primary);
+  font-weight: 700;
+}
+
+.admin-badge {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-primary);
+  color: #fff;
+  font-size: 0.8em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.admin-sidebar-shop {
+  display: block;
+  margin-top: 20px;
+  padding: 0 12px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.admin-sidebar-shop:hover {
+  color: var(--brand-primary);
+}
+
+/* ---------- Dashboard ---------- */
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin: 24px 0 32px;
+}
+
+.admin-stat {
+  display: block;
+  padding: 18px 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-main);
+  text-decoration: none;
+}
+
+a.admin-stat:hover {
+  border-color: var(--brand-primary);
+}
+
+.admin-stat-value {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.admin-stat-label {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-muted);
+}
+
+.admin-stat.is-attention {
+  background: var(--bg-blush);
+  border-color: var(--brand-primary);
+}
+
+.admin-stat.is-attention .admin-stat-value {
+  color: var(--brand-primary);
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--bg-surface);
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.admin-table th {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.admin-status {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--border-subtle);
+  font-size: 0.85rem;
+}
+
+.admin-status.is-pending {
+  background: var(--brand-primary);
+  color: #fff;
+}
+
+.admin-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 32px;
+}
+
+/* ---------- Phones and tablets: sidebar becomes a row of tabs ---------- */
+
+@media (max-width: 768px) {
+  .admin-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .admin-sidebar {
+    position: static;
+    padding: 0 0 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .admin-sidebar-title,
+  .admin-sidebar-shop {
+    display: none;
+  }
+
+  .admin-sidebar ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .admin-sidebar li + li {
+    margin-top: 0;
+  }
+}
