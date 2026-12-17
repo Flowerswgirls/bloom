@@ -193,9 +193,16 @@ a.admin-stat:hover {
     border-bottom: 1px solid var(--border-subtle);
   }
 
-  .admin-sidebar-title,
-  .admin-sidebar-shop {
+  .admin-sidebar-title {
     display: none;
+  }
+
+  /* My profile and Back to the shop: small links in one row under the tabs. */
+  .admin-sidebar-shop,
+  .admin-sidebar-shop.admin-sidebar-shop-next {
+    display: inline-block;
+    margin: 10px 16px 0 0;
+    padding: 0 0 0 12px;
   }
 
   .admin-sidebar ul {
@@ -364,4 +371,9 @@ a.admin-stat:hover {
     padding-left: 14px;
     padding-right: 14px;
   }
+}
+
+/* Second link under the sidebar menu sits closer to the first. */
+.admin-sidebar-shop.admin-sidebar-shop-next {
+  margin-top: 8px;
 }
