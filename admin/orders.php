@@ -121,185 +121,158 @@ if (!empty($orders)) {
     }
 }
 
-$page_title = 'Manage Orders';
+$page_title = 'Manage Orders — Fialka Admin';
 
 $extra_css = 'admin.css';
 require __DIR__ . '/../includes/header.php';
 require __DIR__ . '/_nav.php';
 ?>
 
-<section class="container">
+<h1>Manage Orders</h1>
+<p>View customer orders and manage their statuses.</p>
 
-    <h1>Manage Orders</h1>
-    <p>View customer orders and manage their statuses.</p>
+<!-- Status cards: same style as the dashboard. Each card is a filter (GET ?status=...). -->
+<nav class="admin-stats admin-stats-filter" aria-label="Filter orders by status">
 
-    <!-- Order statistics -->
+    <a class="admin-stat <?= $filter === '' ? 'is-selected' : '' ?>"
+       href="<?= e(url('admin/orders.php')) ?>"
+       <?= $filter === '' ? 'aria-current="page"' : '' ?>>
+        <span class="admin-stat-value"><?= (int) $total_orders ?></span>
+        <span class="admin-stat-label">All orders</span>
+    </a>
+
+    <?php foreach ($allowed_statuses as $status): ?>
+        <a class="admin-stat
+                  <?= $filter === $status ? 'is-selected' : '' ?>
+                  <?= $status === 'pending' && $counts[$status] > 0 ? 'is-attention' : '' ?>"
+           href="<?= e(url('admin/orders.php?status=' . $status)) ?>"
+           <?= $filter === $status ? 'aria-current="page"' : '' ?>>
+            <span class="admin-stat-value"><?= (int) $counts[$status] ?></span>
+            <span class="admin-stat-label"><?= e(ucfirst($status)) ?></span>
+        </a>
+    <?php endforeach; ?>
+
+</nav>
+
+<h2>
+    <?= $filter !== '' ? e(ucfirst($filter)) . ' orders' : 'All customer orders' ?>
+</h2>
+
+<?php if (empty($orders)): ?>
+
     <div class="card">
-        <h2>Order Overview</h2>
-
-        <p>Total Orders: <strong><?= (int) $total_orders ?></strong></p>
-        <?php foreach ($allowed_statuses as $status): ?>
-            <p><?= e(ucfirst($status)) ?>: <strong><?= (int) $counts[$status] ?></strong></p>
-        <?php endforeach; ?>
+        <p>
+            <?= $filter !== ''
+                ? 'There are no ' . e($filter) . ' orders.'
+                : 'No orders have been placed yet.' ?>
+        </p>
     </div>
 
-    <!-- Status filter (GET, so the filter shows in the URL) -->
-    <form method="GET" action="<?= e(url('admin/orders.php')) ?>" class="card">
+<?php else: ?>
 
-        <label for="status-filter">Show orders:</label>
+    <?php foreach ($orders as $order): ?>
+        <?php $order_items = $items_by_order[$order['id']] ?? []; ?>
 
-        <select name="status" id="status-filter">
-            <option value="">All statuses (<?= (int) $total_orders ?>)</option>
-            <?php foreach ($allowed_statuses as $status): ?>
-                <option
-                    value="<?= e($status) ?>"
-                    <?= $filter === $status ? 'selected' : '' ?>
-                >
-                    <?= e(ucfirst($status)) ?> (<?= (int) $counts[$status] ?>)
-                </option>
-            <?php endforeach; ?>
-        </select>
+        <article class="admin-order">
 
-        <button type="submit" class="btn">Filter</button>
-
-        <?php if ($filter !== ''): ?>
-            <a href="<?= e(url('admin/orders.php')) ?>">Clear filter</a>
-        <?php endif; ?>
-
-    </form>
-
-    <h2>
-        <?= $filter !== '' ? e(ucfirst($filter)) . ' Orders' : 'All Customer Orders' ?>
-    </h2>
-
-    <?php if (empty($orders)): ?>
-
-        <div class="card">
-            <p>
-                <?= $filter !== ''
-                    ? 'There are no ' . e($filter) . ' orders.'
-                    : 'No orders have been placed yet.' ?>
-            </p>
-        </div>
-
-    <?php else: ?>
-
-        <?php foreach ($orders as $order): ?>
-
-            <div class="card">
-
+            <!-- One line: number, date, status, total -->
+            <header class="admin-order-head">
                 <h3>Order #<?= (int) $order['id'] ?></h3>
-
-                <p>
-                    <strong>Customer:</strong>
-                    <?= e($order['customer_name']) ?>
-                </p>
-
-                <p>
-                    <strong>Phone:</strong>
-                    <?= e($order['phone']) ?>
-                </p>
-
-                <p>
-                    <strong>Address:</strong>
-                    <?= e($order['address']) ?>
-                </p>
-
-                <p>
-                    <strong>Order Date:</strong>
-                    <?= e($order['created_at']) ?>
-                </p>
-
-                <p>
-                    <strong>Delivery Date:</strong>
-                    <?= e($order['delivery_date'] ?? 'Not specified') ?>
-                </p>
-
-                <p>
-                    <strong>Note:</strong>
-                    <?= e($order['note'] ?: 'No additional note') ?>
-                </p>
-
-                <h4>Order Items</h4>
-
-                <?php
-                $order_items = $items_by_order[$order['id']] ?? [];
-                ?>
-
-                <?php if (empty($order_items)): ?>
-
-                    <p>No items found.</p>
-
-                <?php else: ?>
-
-                    <ul>
-                        <?php foreach ($order_items as $item): ?>
-                            <li>
-                                <?= e($item['item_name']) ?>
-                                —
-                                <?= (int) $item['quantity'] ?> ×
-                                <?= e(format_price($item['unit_price'])) ?>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-
-                <?php endif; ?>
-
-                <p>
-                    <strong>Total:</strong>
-                    <?= e(format_price($order['total'])) ?>
-                </p>
-
-                <p>
-                    <strong>Current Status:</strong>
+                <span class="admin-order-date">
+                    <?= e(date('d M Y, H:i', strtotime($order['created_at']))) ?>
+                </span>
+                <span class="admin-status is-<?= e($order['status']) ?>">
                     <?= e(ucfirst($order['status'])) ?>
-                </p>
+                </span>
+                <span class="admin-order-total"><?= e(format_price($order['total'])) ?></span>
+            </header>
 
-                <!-- Update order status -->
-                <form method="POST" action="<?= e(url('admin/orders.php')) ?>">
+            <!-- Delivery details -->
+            <dl class="admin-order-details">
+                <div>
+                    <dt>Customer</dt>
+                    <dd><?= e($order['customer_name']) ?></dd>
+                </div>
+                <div>
+                    <dt>Phone</dt>
+                    <dd><?= e($order['phone']) ?></dd>
+                </div>
+                <div>
+                    <dt>Delivery date</dt>
+                    <dd><?= e($order['delivery_date'] ?? 'Not specified') ?></dd>
+                </div>
+                <div class="admin-order-wide">
+                    <dt>Address</dt>
+                    <dd><?= e($order['address']) ?></dd>
+                </div>
+                <?php if (!empty($order['note'])): ?>
+                    <div class="admin-order-wide">
+                        <dt>Note</dt>
+                        <dd><?= e($order['note']) ?></dd>
+                    </div>
+                <?php endif; ?>
+            </dl>
 
-                    <?= csrf_field() ?>
+            <!-- Items -->
+            <?php if (empty($order_items)): ?>
 
-                    <input
-                        type="hidden"
-                        name="order_id"
-                        value="<?= (int) $order['id'] ?>"
-                    >
+                <p class="admin-order-empty">No items found.</p>
 
-                    <input type="hidden" name="filter" value="<?= e($filter) ?>">
+            <?php else: ?>
 
-                    <label for="status-<?= (int) $order['id'] ?>">
-                        Update Status:
-                    </label>
-
-                    <select
-                        name="status"
-                        id="status-<?= (int) $order['id'] ?>"
-                        required
-                    >
-                        <?php foreach ($allowed_statuses as $status): ?>
-                            <option
-                                value="<?= e($status) ?>"
-                                <?= $order['status'] === $status ? 'selected' : '' ?>
-                            >
-                                <?= e(ucfirst($status)) ?>
-                            </option>
+                <table class="admin-table admin-order-items">
+                    <thead>
+                        <tr>
+                            <th scope="col">Item</th>
+                            <th scope="col">Qty</th>
+                            <th scope="col">Price</th>
+                            <th scope="col">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($order_items as $item): ?>
+                            <tr>
+                                <td><?= e($item['item_name']) ?></td>
+                                <td><?= (int) $item['quantity'] ?></td>
+                                <td><?= e(format_price($item['unit_price'])) ?></td>
+                                <td><?= e(format_price((float) $item['unit_price'] * (int) $item['quantity'])) ?></td>
+                            </tr>
                         <?php endforeach; ?>
-                    </select>
+                    </tbody>
+                </table>
 
-                    <button type="submit" class="btn btn-primary">
-                        Update Order
-                    </button>
+            <?php endif; ?>
 
-                </form>
+            <!-- Update order status (POST + CSRF; allowed values checked on the server) -->
+            <form method="POST" action="<?= e(url('admin/orders.php')) ?>" class="admin-order-form">
 
-            </div>
+                <?= csrf_field() ?>
 
-        <?php endforeach; ?>
+                <input type="hidden" name="order_id" value="<?= (int) $order['id'] ?>">
+                <input type="hidden" name="filter" value="<?= e($filter) ?>">
 
-    <?php endif; ?>
+                <label for="status-<?= (int) $order['id'] ?>">Change status:</label>
 
-</section>
+                <select name="status" id="status-<?= (int) $order['id'] ?>" required>
+                    <?php foreach ($allowed_statuses as $status): ?>
+                        <option
+                            value="<?= e($status) ?>"
+                            <?= $order['status'] === $status ? 'selected' : '' ?>
+                        >
+                            <?= e(ucfirst($status)) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+
+                <button type="submit" class="btn btn-primary">Update</button>
+
+            </form>
+
+        </article>
+
+    <?php endforeach; ?>
+
+<?php endif; ?>
 
 <?php require __DIR__ . '/_nav_end.php'; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

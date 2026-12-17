@@ -111,10 +111,12 @@ foreach ($stmt->fetchAll() as $item) {
 }
 
 // Set the title for Bloom's shared header.
-$page_title = 'Saved Bouquets';
+$page_title = 'Saved Bouquets — Fialka';
+$extra_css = 'account.css';
 
 // Load the shared navigation and page layout.
 require_once __DIR__ . '/../includes/header.php';
+require __DIR__ . '/_account_nav.php';
 ?>
 
 <h1>Saved Bouquets</h1>
@@ -206,5 +208,6 @@ require_once __DIR__ . '/../includes/header.php';
 
 <?php
 // Load Bloom's shared footer.
+require __DIR__ . '/_account_nav_end.php';
 require_once __DIR__ . '/../includes/footer.php';
 ?>

@@ -167,7 +167,7 @@ function getStockStatus(int $stock): string
 // 7. LOAD THE SHARED BLOOM HEADER
 // --------------------------------------------------
 
-$page_title = 'Manage Products | Bloom';
+$page_title = 'Manage Products — Fialka Admin';
 
 $extra_css = 'admin.css';
 require_once __DIR__ . '/../includes/header.php';
@@ -177,28 +177,29 @@ require __DIR__ . '/_nav.php';
 <!-- Page heading -->
 <section>
     <h1>Manage Products</h1>
-    <p>View, search, and manage the products available in Bloom.</p>
+    <p>View, search, and manage the products in the Fialka shop.</p>
 </section>
 
-<!-- Product summary -->
-<section class="product-grid">
+<!-- Product summary: same cards as the dashboard; each one filters the list. -->
+<div class="admin-stats">
 
-    <div class="card">
-        <h3>Total Products</h3>
-        <p><?= (int) $stats['total_products'] ?></p>
-    </div>
+    <a class="admin-stat" href="<?= e(url('admin/products.php')) ?>">
+        <span class="admin-stat-value"><?= (int) $stats['total_products'] ?></span>
+        <span class="admin-stat-label">Total products</span>
+    </a>
 
-    <div class="card">
-        <h3>Available Products</h3>
-        <p><?= (int) $stats['available_products'] ?></p>
-    </div>
+    <a class="admin-stat" href="<?= e(url('admin/products.php?stock=in_stock')) ?>">
+        <span class="admin-stat-value"><?= (int) $stats['available_products'] ?></span>
+        <span class="admin-stat-label">Available</span>
+    </a>
 
-    <div class="card">
-        <h3>Out of Stock</h3>
-        <p><?= (int) $stats['out_of_stock_products'] ?></p>
-    </div>
+    <a class="admin-stat <?= (int) $stats['out_of_stock_products'] > 0 ? 'is-attention' : '' ?>"
+       href="<?= e(url('admin/products.php?stock=out_of_stock')) ?>">
+        <span class="admin-stat-value"><?= (int) $stats['out_of_stock_products'] ?></span>
+        <span class="admin-stat-label">Out of stock</span>
+    </a>
 
-</section>
+</div>
 
 <!-- Add product button -->
 <section>

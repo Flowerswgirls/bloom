@@ -94,7 +94,7 @@ $statsQuery = $pdo->query(
 $stats = $statsQuery->fetch();
 
 // Load the shared page layout.
-$page_title = 'Manage Messages | Bloom';
+$page_title = 'Customer Messages — Fialka Admin';
 $extra_css = 'admin.css';
 require_once __DIR__ . '/../includes/header.php';
 require __DIR__ . '/_nav.php';
@@ -105,25 +105,25 @@ require __DIR__ . '/_nav.php';
     <p>View and manage messages submitted through the contact form.</p>
 </section>
 
-<!-- Message summary statistics -->
-<section class="product-grid">
+<!-- Message summary statistics (same cards as the dashboard) -->
+<div class="admin-stats">
 
-    <div class="card">
-        <h3>Total Messages</h3>
-        <p><?= (int) $stats['total_messages'] ?></p>
+    <div class="admin-stat">
+        <span class="admin-stat-value"><?= (int) $stats['total_messages'] ?></span>
+        <span class="admin-stat-label">Total messages</span>
     </div>
 
-    <div class="card">
-        <h3>Unread Messages</h3>
-        <p><?= (int) $stats['unread_messages'] ?></p>
+    <div class="admin-stat <?= (int) $stats['unread_messages'] > 0 ? 'is-attention' : '' ?>">
+        <span class="admin-stat-value"><?= (int) $stats['unread_messages'] ?></span>
+        <span class="admin-stat-label">Unread</span>
     </div>
 
-    <div class="card">
-        <h3>Read Messages</h3>
-        <p><?= (int) $stats['read_messages'] ?></p>
+    <div class="admin-stat">
+        <span class="admin-stat-value"><?= (int) $stats['read_messages'] ?></span>
+        <span class="admin-stat-label">Read</span>
     </div>
 
-</section>
+</div>
 
 <!-- Customer message list -->
 <section>

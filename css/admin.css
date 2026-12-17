@@ -208,3 +208,160 @@ a.admin-stat:hover {
     margin-top: 0;
   }
 }
+
+/* ---------- Status colours (dashboard and orders) ---------- */
+
+.admin-status.is-confirmed {
+  background: #e7f1fb;
+}
+
+.admin-status.is-delivered {
+  background: #e5f4e4;
+}
+
+.admin-status.is-cancelled {
+  background: #f0efec;
+  color: var(--text-muted);
+}
+
+/* ---------- Orders: status cards used as filters ---------- */
+
+.admin-stats-filter {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+.admin-stats-filter .admin-stat-value {
+  font-size: 1.6rem;
+}
+
+.admin-stat.is-selected {
+  border-color: var(--brand-primary);
+  box-shadow: inset 0 0 0 1px var(--brand-primary);
+}
+
+/* ---------- Orders: one compact card per order ---------- */
+
+.admin-order {
+  margin-bottom: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.admin-order-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.admin-order-head h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.admin-order-date {
+  color: var(--text-muted);
+}
+
+.admin-order-total {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.admin-order-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+  padding: 14px 18px;
+}
+
+.admin-order-details .admin-order-wide {
+  grid-column: 1 / -1;
+}
+
+.admin-order-details dt {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.admin-order-details dd {
+  margin: 2px 0 0;
+}
+
+.admin-order-items th + th,
+.admin-order-items td + td {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.admin-order-items th,
+.admin-order-items td {
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+.admin-order-empty {
+  margin: 0;
+  padding: 0 18px 14px;
+  color: var(--text-muted);
+}
+
+.admin-order-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 18px;
+  background: var(--bg-page);
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 768px) {
+  .admin-order-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-order-total {
+    margin-left: 0;
+  }
+}
+
+/* Same column widths in every order, so the lists line up. */
+.admin-order-items {
+  table-layout: fixed;
+}
+
+.admin-order-items th:first-child {
+  width: 52%;
+}
+
+.admin-order-items th:nth-child(2) {
+  width: 10%;
+}
+
+.admin-order-items td:first-child {
+  overflow-wrap: anywhere;
+}
+
+/* Phones: hide the unit price column (the subtotal is enough there). */
+@media (max-width: 600px) {
+  .admin-order-items th:nth-child(3),
+  .admin-order-items td:nth-child(3) {
+    display: none;
+  }
+
+  .admin-order-items th:first-child {
+    width: auto;
+  }
+
+  .admin-order-items th,
+  .admin-order-items td {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
