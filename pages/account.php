@@ -169,14 +169,16 @@ if ($isPost && $submittedForm !== 'password') {
 }
 
 // Set the page title for the shared header.
-$page_title = 'My Account';
+$page_title = 'My Account — Fialka';
+$extra_css = 'account.css';
 
 // Load Bloom's shared header and navigation.
 require_once __DIR__ . '/../includes/header.php';
+require __DIR__ . '/_account_nav.php';
 ?>
 
-<h1>My Account</h1>
-<p>Manage your personal information and account details.</p>
+<h1>Profile</h1>
+<p>Your name, email and password.</p>
 
 <section class="card">
 
@@ -307,5 +309,6 @@ require_once __DIR__ . '/../includes/header.php';
 
 <?php
 // Load Bloom's shared footer.
+require __DIR__ . '/_account_nav_end.php';
 require_once __DIR__ . '/../includes/footer.php';
 ?>

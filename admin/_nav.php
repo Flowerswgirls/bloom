@@ -59,7 +59,9 @@ $adminNavLinks = [
             </ul>
         </nav>
 
-        <a class="admin-sidebar-shop" href="<?= e(url('index.php')) ?>">← Back to the shop</a>
+        <!-- The admin's own account (name, email, password). -->
+        <a class="admin-sidebar-shop" href="<?= e(url('pages/account.php')) ?>">My profile</a>
+        <a class="admin-sidebar-shop admin-sidebar-shop-next" href="<?= e(url('index.php')) ?>">← Back to the shop</a>
     </aside>
 
     <div class="admin-main">

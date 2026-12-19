@@ -204,7 +204,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // 6. LOAD THE SHARED BLOOM HEADER
 // --------------------------------------------------
 
-$page_title = ($isEditing ? 'Edit Product' : 'Add Product') . ' | Bloom';
+$page_title = ($isEditing ? 'Edit Product' : 'Add Product') . ' — Fialka Admin';
 
 $extra_css = 'admin.css';
 require_once __DIR__ . '/../includes/header.php';
@@ -218,7 +218,7 @@ require __DIR__ . '/_nav.php';
     <p>
         <?= $isEditing
             ? 'Update the information for this product.'
-            : 'Add a new product to the Bloom collection.' ?>
+            : 'Add a new product to the Fialka shop.' ?>
     </p>
 </section>
 
@@ -285,7 +285,7 @@ require __DIR__ . '/_nav.php';
 
         <!-- Product price -->
         <div class="form-row">
-            <label for="price">Price (KGS)</label>
+            <label for="price">Price (сом)</label>
 
             <input
                 type="number"

@@ -61,7 +61,7 @@ $restock = $pdo->query(
      LIMIT 5'
 )->fetchAll(PDO::FETCH_ASSOC);
 
-$page_title = 'Admin Dashboard';
+$page_title = 'Dashboard — Fialka Admin';
 $extra_css = 'admin.css';
 
 require_once __DIR__ . '/../includes/header.php';

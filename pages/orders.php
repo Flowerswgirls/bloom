@@ -1,4 +1,3 @@
-
 <?php
 /**
  * Bloom — My Orders
@@ -10,6 +9,12 @@ require_once __DIR__ . '/../includes/auth.php';
 
 // Only logged-in customers can view their order history.
 require_login();
+
+// Admins do not shop: they see every customer order in the admin panel.
+if (is_admin()) {
+    set_flash('info', 'Admins manage all customer orders in the admin panel.');
+    redirect('admin/orders.php');
+}
 
 $pdo = db();
 
@@ -87,137 +92,100 @@ function getOrderStatus(string $status): string
     return $statuses[$status] ?? 'Unknown';
 }
 
-// Set the title for Bloom's shared header.
-$page_title = 'My Orders';
+/** Format an amount in som, the same way as the rest of the shop. */
+function orderMoney($amount): string
+{
+    return number_format((float) $amount, 2) . ' сом';
+}
 
-// Load the shared navigation and page layout.
+// Set the title for the shared header and load this page's styles.
+$page_title = 'My Orders — Fialka';
+$extra_css = 'account.css';
+
+// Load the shared navigation and page layout, then the account menu.
 require_once __DIR__ . '/../includes/header.php';
+require __DIR__ . '/_account_nav.php';
 ?>
 
-<h1>My Orders</h1>
+<h1>My orders</h1>
 
-<p>View your order history and track your purchases.</p>
+<?php if (empty($orders)): ?>
 
-<!-- Order summary -->
-<section class="card">
+    <!-- Display a message when the customer has no orders. -->
+    <div class="card">
+        <p>You haven't placed any orders yet.</p>
 
-    <h2>Order Summary</h2>
+        <a href="<?= e(url('pages/catalog.php')) ?>" class="btn btn-primary">
+            Browse Flowers
+        </a>
+    </div>
 
-    <p>
-        Total orders:
-        <strong><?= (int) $totalOrders ?></strong>
+<?php else: ?>
+
+    <!-- Order summary -->
+    <p class="order-summary">
+        <span>Orders: <strong><?= (int) $totalOrders ?></strong></span>
+        <span>Total spent: <strong><?= e(orderMoney($totalSpent)) ?></strong></span>
     </p>
 
-    <p>
-        Total spent:
-        <strong><?= number_format($totalSpent, 2) ?> сом</strong>
-    </p>
+    <!-- Order history: one card per order, one table row per item. -->
+    <?php foreach ($orders as $order): ?>
 
-</section>
+        <article class="order-card">
 
-<!-- Order history -->
-<section>
+            <header class="order-card-head">
+                <h2>Order #<?= (int) $order['id'] ?></h2>
 
-    <h2>Order History</h2>
-
-    <?php if (empty($orders)): ?>
-
-        <!-- Display a message when the customer has no orders. -->
-        <div class="card">
-            <p>You haven't placed any orders yet.</p>
-
-            <a href="<?= e(url('pages/catalog.php')) ?>"
-               class="btn btn-primary">
-                Browse Flowers
-            </a>
-        </div>
-
-    <?php else: ?>
-
-        <?php foreach ($orders as $order): ?>
-
-            <article class="card">
-
-                <!-- Basic order information -->
-                <h3>Order #<?= (int) $order['id'] ?></h3>
-
-                <p>
-                    Date:
-                    <strong>
-                        <?= e(date('d M Y', strtotime($order['created_at']))) ?>
-                    </strong>
-                </p>
+                <span class="order-card-date">
+                    <?= e(date('d M Y', strtotime($order['created_at']))) ?>
+                </span>
 
                 <!-- Display the actual database order status. -->
-                <p>
-                    Status:
-                    <strong>
-                        <?= e(getOrderStatus($order['status'])) ?>
-                    </strong>
-                </p>
-
-                <hr>
-
-                <!-- Products and custom bouquets in this order -->
-                <h4>Order Items</h4>
-
-                <?php if (empty($order['items'])): ?>
-
-                    <p>No order items were found.</p>
-
-                <?php else: ?>
-
-                    <?php foreach ($order['items'] as $item): ?>
-
-                        <div>
-
-                            <p>
-                                <strong><?= e($item['item_name']) ?></strong>
-                            </p>
-
-                            <p>
-                                Quantity:
-                                <?= (int) $item['quantity'] ?>
-                            </p>
-
-                            <p>
-                                Unit price:
-                                <?= number_format((float) $item['unit_price'], 2) ?> сом
-                            </p>
-
-                            <p>
-                                Subtotal:
-                                <?= number_format(
-                                    (float) $item['unit_price'] * (int) $item['quantity'],
-                                    2
-                                ) ?> сом
-                            </p>
-
-                        </div>
-
-                    <?php endforeach; ?>
-
-                <?php endif; ?>
-
-                <hr>
+                <span class="status-pill is-<?= e($order['status']) ?>">
+                    <?= e(getOrderStatus($order['status'])) ?>
+                </span>
 
                 <!-- Total amount saved when this order was placed. -->
-                <p>
-                    Order total:
-                    <strong>
-                        <?= number_format((float) $order['total'], 2) ?> сом
-                    </strong>
-                </p>
+                <span class="order-card-total"><?= e(orderMoney($order['total'])) ?></span>
+            </header>
 
-            </article>
+            <?php if (empty($order['items'])): ?>
 
-        <?php endforeach; ?>
+                <p class="order-items-empty">No order items were found.</p>
 
-    <?php endif; ?>
+            <?php else: ?>
 
-</section>
+                <!-- Products and custom bouquets in this order -->
+                <table class="order-items">
+                    <thead>
+                        <tr>
+                            <th scope="col">Item</th>
+                            <th scope="col">Qty</th>
+                            <th scope="col">Price</th>
+                            <th scope="col">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($order['items'] as $item): ?>
+                            <tr>
+                                <td><?= e($item['item_name']) ?></td>
+                                <td><?= (int) $item['quantity'] ?></td>
+                                <td><?= e(orderMoney($item['unit_price'])) ?></td>
+                                <td><?= e(orderMoney((float) $item['unit_price'] * (int) $item['quantity'])) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+
+            <?php endif; ?>
+
+        </article>
+
+    <?php endforeach; ?>
+
+<?php endif; ?>
 
 <?php
-// Load Bloom's shared footer.
+// Close the account menu, then load the shared footer.
+require __DIR__ . '/_account_nav_end.php';
 require_once __DIR__ . '/../includes/footer.php';
-?>

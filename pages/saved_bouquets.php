@@ -16,6 +16,12 @@ require_once __DIR__ . '/../includes/orders.php';
 // Only logged-in users can access this page.
 require_login();
 
+// Saved bouquets are for shoppers; send admins to their dashboard.
+if (is_admin()) {
+    set_flash('info', 'Saved bouquets are for customers. This is the admin dashboard.');
+    redirect('admin/index.php');
+}
+
 $pdo = db();
 
 // The user id always comes from the session, never from the form.
@@ -111,10 +117,12 @@ foreach ($stmt->fetchAll() as $item) {
 }
 
 // Set the title for Bloom's shared header.
-$page_title = 'Saved Bouquets';
+$page_title = 'Saved Bouquets — Fialka';
+$extra_css = 'account.css';
 
 // Load the shared navigation and page layout.
 require_once __DIR__ . '/../includes/header.php';
+require __DIR__ . '/_account_nav.php';
 ?>
 
 <h1>Saved Bouquets</h1>
@@ -206,5 +214,6 @@ require_once __DIR__ . '/../includes/header.php';
 
 <?php
 // Load Bloom's shared footer.
+require __DIR__ . '/_account_nav_end.php';
 require_once __DIR__ . '/../includes/footer.php';
 ?>
