@@ -1,0 +1,124 @@
+/* ==================================================
+   Login, register, logout and error pages (Asel's pages).
+   Loaded with $extra_css = 'auth.css'.
+   ================================================== */
+
+.auth-page,
+.error-page {
+  width: 100%;
+  max-width: 440px;
+  margin: 1.5rem auto 2rem;
+  padding: 2rem 2rem 1.75rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 30px rgba(176, 42, 91, 0.06);
+}
+
+.auth-page h1,
+.error-page h1 {
+  margin: 0 0 0.35rem;
+  font-size: 1.75rem;
+}
+
+.auth-intro {
+  margin: 0 0 1.5rem;
+  color: var(--text-muted);
+}
+
+/* Shop font and full width for the main button. */
+.auth-page .btn,
+.error-page .btn {
+  font-family: var(--font-sans);
+  text-align: center;
+}
+
+.auth-form .btn-primary {
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.75rem 1.25rem;
+  font-size: 0.95rem;
+}
+
+.form-hint {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.form-errors ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.form-errors p {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* "New to Fialka? Create an account" line under the form. */
+.auth-switch {
+  margin: 1.5rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  text-align: center;
+  font-size: 0.92rem;
+}
+
+.auth-switch a {
+  color: var(--brand-primary);
+  font-weight: 600;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}
+
+/* Two buttons side by side (logout, error pages). */
+.auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 1.5rem;
+}
+
+.auth-actions form {
+  margin: 0;
+}
+
+.error-page {
+  max-width: 520px;
+  text-align: center;
+}
+
+.error-page .auth-actions {
+  justify-content: center;
+}
+
+.error-page .error-code {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-serif);
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--brand-primary);
+}
+
+.error-page p {
+  color: var(--text-muted);
+}
+
+@media (max-width: 480px) {
+  .auth-page,
+  .error-page {
+    margin-top: 0.5rem;
+    padding: 1.5rem 1.25rem;
+  }
+}
+
+/* Same size for white and pink buttons. */
+.auth-page .btn-secondary,
+.error-page .btn-secondary {
+  font-size: 0.9rem;
+  font-weight: 600;
+}

@@ -1,0 +1,788 @@
+/* Admin pages. Owner: Aruuke (M4). Uses the colour variables from style.css. */
+
+/* ---------- Layout: sidebar + content ---------- */
+
+.admin-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.admin-main {
+  min-width: 0;
+}
+
+/* ---------- Sidebar ---------- */
+
+.admin-sidebar {
+  position: sticky;
+  top: 24px;
+  padding: 20px 12px;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.admin-sidebar-title {
+  margin: 0 0 12px;
+  padding: 0 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.admin-sidebar ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-sidebar li + li {
+  margin-top: 4px;
+}
+
+.admin-sidebar nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-main);
+  text-decoration: none;
+}
+
+.admin-sidebar nav a:hover {
+  background: var(--bg-blush);
+}
+
+.admin-sidebar nav a.is-active {
+  background: var(--bg-blush);
+  color: var(--brand-primary);
+  font-weight: 700;
+}
+
+.admin-badge {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-primary);
+  color: #fff;
+  font-size: 0.8em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.admin-sidebar-shop {
+  display: block;
+  margin-top: 20px;
+  padding: 0 12px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.admin-sidebar-shop:hover {
+  color: var(--brand-primary);
+}
+
+/* ---------- Dashboard ---------- */
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin: 24px 0 32px;
+}
+
+.admin-stat {
+  display: block;
+  padding: 18px 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-main);
+  text-decoration: none;
+}
+
+a.admin-stat:hover {
+  border-color: var(--brand-primary);
+}
+
+.admin-stat-value {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.admin-stat-label {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-muted);
+}
+
+.admin-stat.is-attention {
+  background: var(--bg-blush);
+  border-color: var(--brand-primary);
+}
+
+.admin-stat.is-attention .admin-stat-value {
+  color: var(--brand-primary);
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--bg-surface);
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.admin-table th {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.admin-status {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--border-subtle);
+  font-size: 0.85rem;
+}
+
+.admin-status.is-pending {
+  background: var(--brand-primary);
+  color: #fff;
+}
+
+.admin-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 32px;
+}
+
+/* ---------- Phones and tablets: sidebar becomes a row of tabs ---------- */
+
+@media (max-width: 768px) {
+  .admin-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .admin-sidebar {
+    position: static;
+    padding: 0 0 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .admin-sidebar-title {
+    display: none;
+  }
+
+  /* My profile and Back to the shop: small links in one row under the tabs. */
+  .admin-sidebar-shop,
+  .admin-sidebar-shop.admin-sidebar-shop-next {
+    display: inline-block;
+    margin: 10px 16px 0 0;
+    padding: 0 0 0 12px;
+  }
+
+  .admin-sidebar ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .admin-sidebar li + li {
+    margin-top: 0;
+  }
+}
+
+/* ---------- Status colours (dashboard and orders) ---------- */
+
+.admin-status.is-confirmed {
+  background: #e7f1fb;
+}
+
+.admin-status.is-delivered {
+  background: #e5f4e4;
+}
+
+.admin-status.is-cancelled {
+  background: #f0efec;
+  color: var(--text-muted);
+}
+
+/* ---------- Orders: status cards used as filters ---------- */
+
+.admin-stats-filter {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+.admin-stats-filter .admin-stat-value {
+  font-size: 1.6rem;
+}
+
+.admin-stat.is-selected {
+  border-color: var(--brand-primary);
+  box-shadow: inset 0 0 0 1px var(--brand-primary);
+}
+
+/* ---------- Orders: one compact card per order ---------- */
+
+.admin-order {
+  margin-bottom: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.admin-order-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.admin-order-head h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.admin-order-date {
+  color: var(--text-muted);
+}
+
+.admin-order-total {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.admin-order-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+  padding: 14px 18px;
+}
+
+.admin-order-details .admin-order-wide {
+  grid-column: 1 / -1;
+}
+
+.admin-order-details dt {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.admin-order-details dd {
+  margin: 2px 0 0;
+}
+
+.admin-order-items th + th,
+.admin-order-items td + td {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.admin-order-items th,
+.admin-order-items td {
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+.admin-order-empty {
+  margin: 0;
+  padding: 0 18px 14px;
+  color: var(--text-muted);
+}
+
+.admin-order-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 18px;
+  background: var(--bg-page);
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 768px) {
+  .admin-order-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-order-total {
+    margin-left: 0;
+  }
+}
+
+/* Same column widths in every order, so the lists line up. */
+.admin-order-items {
+  table-layout: fixed;
+}
+
+.admin-order-items th:first-child {
+  width: 52%;
+}
+
+.admin-order-items th:nth-child(2) {
+  width: 10%;
+}
+
+.admin-order-items td:first-child {
+  overflow-wrap: anywhere;
+}
+
+/* Phones: hide the unit price column (the subtotal is enough there). */
+@media (max-width: 600px) {
+  .admin-order-items th:nth-child(3),
+  .admin-order-items td:nth-child(3) {
+    display: none;
+  }
+
+  .admin-order-items th:first-child {
+    width: auto;
+  }
+
+  .admin-order-items th,
+  .admin-order-items td {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+
+/* Second link under the sidebar menu sits closer to the first. */
+.admin-sidebar-shop.admin-sidebar-shop-next {
+  margin-top: 8px;
+}
+
+/* ==================================================
+   Polish: page heads, filters, product rows, messages
+   ================================================== */
+
+.admin-main h1 {
+  margin: 0 0 4px;
+}
+
+.admin-main h1 + p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* Shop font on every button (browsers use their own font otherwise). */
+.admin-main .btn,
+.admin-main button {
+  font-family: var(--font-sans);
+}
+
+.btn-small {
+  padding: 6px 14px;
+  font-size: 0.85rem;
+}
+
+.btn-danger {
+  background: #fff;
+  color: #b42318;
+  border: 1px solid #fecdca;
+}
+
+.btn-danger:hover {
+  background: #fef3f2;
+  border-color: #b42318;
+}
+
+.admin-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 20px;
+}
+
+.admin-form-head {
+  margin-bottom: 20px;
+}
+
+.admin-back {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: var(--brand-primary);
+  font-size: 0.9rem;
+}
+
+/* Product filters in one row. */
+.admin-filter {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 20px;
+  padding: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.admin-filter-actions,
+.admin-row-actions,
+.admin-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.admin-row-actions form {
+  margin: 0;
+}
+
+/* Product table: photo + name. */
+.admin-products td {
+  vertical-align: middle;
+}
+
+.admin-product {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-product-img {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--bg-blush);
+}
+
+.admin-product-meta {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.admin-featured {
+  color: var(--brand-primary);
+}
+
+.admin-nowrap {
+  white-space: nowrap;
+}
+
+.admin-stock {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.admin-stock.is-ok {
+  background: #e7f4ec;
+  color: #1e6b3a;
+}
+
+.admin-stock.is-low {
+  background: #fff4e0;
+  color: #8a5300;
+}
+
+.admin-stock.is-out {
+  background: #fef3f2;
+  color: #b42318;
+}
+
+/* Messages */
+.admin-messages {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-message {
+  padding: 18px 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.admin-message.is-unread {
+  border-color: var(--brand-primary);
+  box-shadow: inset 4px 0 0 var(--brand-primary);
+}
+
+.admin-message-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.admin-message-head h3 {
+  margin: 0 0 2px;
+  font-size: 1.05rem;
+}
+
+.admin-message-head a {
+  color: var(--brand-primary);
+  font-size: 0.9rem;
+}
+
+.admin-message-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.admin-message-text {
+  margin: 12px 0 16px;
+  white-space: normal;
+  line-height: 1.6;
+}
+
+/* Product form */
+.admin-form-card {
+  max-width: 640px;
+}
+
+.admin-form-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.admin-form-actions {
+  margin-top: 4px;
+}
+
+@media (max-width: 768px) {
+  .admin-filter {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-form-pair {
+    grid-template-columns: 1fr;
+  }
+
+  /* Table rows: hide the category column to save space. */
+  .admin-products th:nth-child(2),
+  .admin-products td:nth-child(2) {
+    display: none;
+  }
+}
+
+/* Same size for white and pink buttons. */
+.admin-main .btn-secondary {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.admin-main .btn-secondary.btn-small,
+.admin-main .btn-small {
+  font-size: 0.85rem;
+}
+
+/* Phones: each product row becomes a small card (no sideways scrolling). */
+@media (max-width: 600px) {
+  .admin-products thead {
+    display: none;
+  }
+
+  .admin-products,
+  .admin-products tbody {
+    display: block;
+  }
+
+  .admin-products tr {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .admin-products td {
+    padding: 0;
+    border: 0;
+  }
+
+  /* Photo and name take the whole first line. */
+  .admin-products td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .admin-products td:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Product form: photo preview next to the file field. */
+.admin-photo-field {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.admin-photo-preview {
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--bg-blush);
+  border: 1px solid var(--border-subtle);
+}
+
+.admin-photo-field input[type="file"] {
+  padding: 8px;
+  background: var(--bg-page);
+}
+
+.admin-hint {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+/* Admin orders: search bar. */
+.admin-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+
+.admin-search input[type="search"] {
+  flex: 1 1 260px;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  font: inherit;
+}
+
+.admin-search input[type="search"]:focus {
+  outline: 2px solid var(--bg-blush);
+  border-color: var(--brand-primary);
+}
+
+.admin-search-note {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* Dashboard: "Today" line. */
+.admin-today {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 18px;
+  padding: 10px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  font-size: 0.92rem;
+}
+
+.admin-today span + span::before {
+  content: "·";
+  margin-right: 10px;
+  color: var(--text-muted);
+}
+
+.admin-today a {
+  color: var(--brand-primary);
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .admin-today {
+    border-radius: var(--radius-md);
+  }
+}
+
+/* Space under the red error box above a form. */
+.admin-main .form-errors {
+  margin-bottom: 16px;
+}
+
+/* Admin orders: quick next-step button + status dropdown in one row. */
+.admin-order-form form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.admin-order-status label {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.admin-order-status select {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font: inherit;
+}
+
+.admin-order-closed {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* Product form: Featured checkbox. */
+.admin-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.admin-check input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--brand-primary);
+}
+
+.admin-check small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}

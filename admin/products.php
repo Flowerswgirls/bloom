@@ -30,11 +30,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_product_id']))
     }
 
     try {
+        // Remember the photo, so an uploaded one can be removed too.
+        $imageStmt = $pdo->prepare('SELECT image FROM products WHERE id = ?');
+        $imageStmt->execute([$productId]);
+        $image = (string) $imageStmt->fetchColumn();
+
         // The prepared statement prevents SQL injection.
         $delete = $pdo->prepare('DELETE FROM products WHERE id = ?');
         $delete->execute([$productId]);
 
         if ($delete->rowCount() > 0) {
+            // Only photos uploaded through the admin (images/uploads/) are
+            // deleted; the shop's own photos stay.
+            if (str_starts_with($image, 'uploads/') && is_file(__DIR__ . '/../images/' . $image)) {
+                unlink(__DIR__ . '/../images/' . $image);
+            }
+
             set_flash('success', 'Product deleted successfully.');
         } else {
             set_flash('error', 'Product not found.');
@@ -166,209 +177,173 @@ function getStockStatus(int $stock): string
 // --------------------------------------------------
 // 7. LOAD THE SHARED BLOOM HEADER
 // --------------------------------------------------
+// format_price() gives the shop's price format ("45.00 сом").
+require_once __DIR__ . '/../includes/orders.php';
 
-$page_title = 'Manage Products | Bloom';
+$page_title = 'Manage Products — Fialka Admin';
 
+$extra_css = 'admin.css';
 require_once __DIR__ . '/../includes/header.php';
+require __DIR__ . '/_nav.php';
+
+$hasFilters = $search !== '' || (string) $categoryId !== '' || $stockFilter !== '';
 ?>
 
-<!-- Page heading -->
-<section>
-    <h1>Manage Products</h1>
-    <p>View, search, and manage the products available in Bloom.</p>
-</section>
-
-<!-- Product summary -->
-<section class="product-grid">
-
-    <div class="card">
-        <h3>Total Products</h3>
-        <p><?= (int) $stats['total_products'] ?></p>
+<!-- Page heading with the main action on the right. -->
+<div class="admin-page-head">
+    <div>
+        <h1>Products</h1>
+        <p>View, search, and manage the bouquets in the Fialka shop.</p>
     </div>
 
-    <div class="card">
-        <h3>Available Products</h3>
-        <p><?= (int) $stats['available_products'] ?></p>
+    <a class="btn btn-primary" href="<?= e(url('admin/product_form.php')) ?>">+ Add product</a>
+</div>
+
+<!-- Product summary: same cards as the dashboard; each one filters the list. -->
+<div class="admin-stats">
+
+    <a class="admin-stat <?= !$hasFilters ? 'is-selected' : '' ?>" href="<?= e(url('admin/products.php')) ?>">
+        <span class="admin-stat-value"><?= (int) $stats['total_products'] ?></span>
+        <span class="admin-stat-label">Total products</span>
+    </a>
+
+    <a class="admin-stat <?= $stockFilter === 'in_stock' ? 'is-selected' : '' ?>"
+       href="<?= e(url('admin/products.php?stock=in_stock')) ?>">
+        <span class="admin-stat-value"><?= (int) $stats['available_products'] ?></span>
+        <span class="admin-stat-label">In stock</span>
+    </a>
+
+    <a class="admin-stat <?= (int) $stats['out_of_stock_products'] > 0 ? 'is-attention' : '' ?> <?= $stockFilter === 'out_of_stock' ? 'is-selected' : '' ?>"
+       href="<?= e(url('admin/products.php?stock=out_of_stock')) ?>">
+        <span class="admin-stat-value"><?= (int) $stats['out_of_stock_products'] ?></span>
+        <span class="admin-stat-label">Out of stock</span>
+    </a>
+
+</div>
+
+<!-- Search and filter form: one row on a computer, stacked on a phone. -->
+<form class="admin-filter" method="GET" action="<?= e(url('admin/products.php')) ?>">
+
+    <div class="form-row">
+        <label for="search">Search</label>
+        <input type="text" id="search" name="search" value="<?= e($search) ?>"
+               placeholder="Product name...">
     </div>
 
-    <div class="card">
-        <h3>Out of Stock</h3>
-        <p><?= (int) $stats['out_of_stock_products'] ?></p>
+    <div class="form-row">
+        <label for="category">Category</label>
+        <select id="category" name="category">
+            <option value="">All categories</option>
+            <?php foreach ($categories as $category): ?>
+                <option value="<?= (int) $category['id'] ?>"
+                    <?= (string) $categoryId === (string) $category['id'] ? 'selected' : '' ?>>
+                    <?= e($category['name']) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
     </div>
 
-</section>
+    <div class="form-row">
+        <label for="stock">Stock</label>
+        <select id="stock" name="stock">
+            <option value="">All stock</option>
+            <option value="in_stock" <?= $stockFilter === 'in_stock' ? 'selected' : '' ?>>In stock</option>
+            <option value="low_stock" <?= $stockFilter === 'low_stock' ? 'selected' : '' ?>>Low stock (5 or less)</option>
+            <option value="out_of_stock" <?= $stockFilter === 'out_of_stock' ? 'selected' : '' ?>>Out of stock</option>
+        </select>
+    </div>
 
-<!-- Add product button -->
-<section>
-    <p>
-        <a class="btn btn-primary"
-           href="<?= e(url('admin/product_form.php')) ?>">
-            + Add New Product
-        </a>
-    </p>
-</section>
+    <div class="admin-filter-actions">
+        <button type="submit" class="btn btn-primary">Apply</button>
+        <?php if ($hasFilters): ?>
+            <a class="btn btn-secondary" href="<?= e(url('admin/products.php')) ?>">Clear</a>
+        <?php endif; ?>
+    </div>
 
-<!-- Search and filter form -->
-<section class="card">
-    <h2>Search and Filter</h2>
-
-    <form method="GET" action="<?= e(url('admin/products.php')) ?>">
-
-        <div class="form-row">
-            <label for="search">Product Name</label>
-
-            <input
-                type="text"
-                id="search"
-                name="search"
-                value="<?= e($search) ?>"
-                placeholder="Search products..."
-            >
-        </div>
-
-        <div class="form-row">
-            <label for="category">Category</label>
-
-            <select id="category" name="category">
-                <option value="">All Categories</option>
-
-                <?php foreach ($categories as $category): ?>
-                    <option
-                        value="<?= (int) $category['id'] ?>"
-                        <?= (string) $categoryId === (string) $category['id'] ? 'selected' : '' ?>
-                    >
-                        <?= e($category['name']) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-
-        <div class="form-row">
-            <label for="stock">Stock Status</label>
-
-            <select id="stock" name="stock">
-                <option value="">All Stock</option>
-
-                <option value="in_stock"
-                    <?= $stockFilter === 'in_stock' ? 'selected' : '' ?>>
-                    In Stock
-                </option>
-
-                <option value="low_stock"
-                    <?= $stockFilter === 'low_stock' ? 'selected' : '' ?>>
-                    Low Stock
-                </option>
-
-                <option value="out_of_stock"
-                    <?= $stockFilter === 'out_of_stock' ? 'selected' : '' ?>>
-                    Out of Stock
-                </option>
-            </select>
-        </div>
-
-        <button type="submit" class="btn btn-primary">
-            Apply Filters
-        </button>
-
-        <a class="btn" href="<?= e(url('admin/products.php')) ?>">
-            Clear Filters
-        </a>
-
-    </form>
-</section>
+</form>
 
 <!-- Product table -->
-<section>
-    <h2>Product List</h2>
+<?php if (empty($products)): ?>
 
-    <?php if (empty($products)): ?>
+    <p class="empty-note">
+        No products match these filters.
+        <a href="<?= e(url('admin/products.php')) ?>">Show all products</a>
+    </p>
 
-        <div class="card">
-            <p>No products found.</p>
-        </div>
+<?php else: ?>
 
-    <?php else: ?>
+    <div class="admin-table-wrap">
+        <table class="admin-table admin-products">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
 
-        <div class="card">
-            <table>
-                <thead>
+            <tbody>
+                <?php foreach ($products as $product): ?>
+                    <?php
+                    // Convert database values to the expected types.
+                    $productId = (int) $product['id'];
+                    $stock = (int) $product['stock'];
+                    $stockClass = $stock === 0 ? 'is-out' : ($stock <= 5 ? 'is-low' : 'is-ok');
+                    ?>
                     <tr>
-                        <th>ID</th>
-                        <th>Product</th>
-                        <th>Category</th>
-                        <th>Price</th>
-                        <th>Stock</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
+                        <td>
+                            <div class="admin-product">
+                                <img src="<?= e(url('images/' . ($product['image'] ?: 'placeholder.jpg'))) ?>"
+                                     alt="" class="admin-product-img" loading="lazy">
+                                <div>
+                                    <strong><?= e($product['name']) ?></strong>
+                                    <span class="admin-product-meta">
+                                        #<?= $productId ?>
+                                        <?php if ((int) $product['is_featured'] === 1): ?>
+                                            · <span class="admin-featured">★ Featured</span>
+                                        <?php endif; ?>
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
 
-                <tbody>
-                    <?php foreach ($products as $product): ?>
+                        <td><?= e($product['category_name']) ?></td>
 
-                        <?php
-                        // Convert database values to the expected types.
-                        $productId = (int) $product['id'];
-                        $stock = (int) $product['stock'];
-                        ?>
+                        <td class="admin-nowrap"><?= e(format_price((float) $product['price'])) ?></td>
 
-                        <tr>
-                            <td><?= $productId ?></td>
+                        <td>
+                            <span class="admin-stock <?= $stockClass ?>">
+                                <?= $stock === 0 ? 'Out of stock' : $stock . ' · ' . e(getStockStatus($stock)) ?>
+                            </span>
+                        </td>
 
-                            <td>
-                                <?= e($product['name']) ?>
-
-                                <?php if ((int) $product['is_featured'] === 1): ?>
-                                    <small>Featured</small>
-                                <?php endif; ?>
-                            </td>
-
-                            <td><?= e($product['category_name']) ?></td>
-
-                            <td>
-                                <?= number_format((float) $product['price'], 2) ?> KGS
-                            </td>
-
-                            <td><?= $stock ?></td>
-
-                            <td><?= e(getStockStatus($stock)) ?></td>
-
-                            <td>
+                        <td>
+                            <div class="admin-row-actions">
                                 <!-- Edit this product. -->
-                                <a href="<?= e(url('admin/product_form.php?id=' . $productId)) ?>">
-                                    Edit
-                                </a>
+                                <a class="btn btn-secondary btn-small"
+                                   href="<?= e(url('admin/product_form.php?id=' . $productId)) ?>">Edit</a>
 
                                 <!-- Delete this product using a protected POST form. -->
-                                <form
-                                    method="POST"
-                                    action="<?= e(url('admin/products.php')) ?>"
-                                    onsubmit="return confirm('Are you sure you want to delete this product?');"
-                                >
+                                <form method="POST" action="<?= e(url('admin/products.php')) ?>"
+                                      onsubmit="return confirm('Delete this product? This cannot be undone.');">
                                     <?= csrf_field() ?>
-
-                                    <input
-                                        type="hidden"
-                                        name="delete_product_id"
-                                        value="<?= $productId ?>"
-                                    >
-
-                                    <button type="submit">
-                                        Delete
-                                    </button>
+                                    <input type="hidden" name="delete_product_id" value="<?= $productId ?>">
+                                    <button type="submit" class="btn btn-danger btn-small">Delete</button>
                                 </form>
-                            </td>
-                        </tr>
+                            </div>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
 
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-
-    <?php endif; ?>
-</section>
+<?php endif; ?>
 
 <?php
 // Load the shared footer to close the page layout.
+require __DIR__ . '/_nav_end.php';
 require_once __DIR__ . '/../includes/footer.php';
 ?>

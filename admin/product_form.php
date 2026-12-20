@@ -1,4 +1,3 @@
-
 <?php
 // Only administrators can add or edit products.
 require_once __DIR__ . '/../includes/auth.php';
@@ -35,7 +34,9 @@ $product = [
     'category_id' => '',
     'price' => '',
     'stock' => '',
-    'description' => ''
+    'description' => '',
+    'image' => 'placeholder.jpg',
+    'is_featured' => 0
 ];
 
 // --------------------------------------------------
@@ -44,7 +45,7 @@ $product = [
 
 if ($isEditing) {
     $statement = $pdo->prepare(
-        'SELECT id, name, category_id, price, stock, description
+        'SELECT id, name, category_id, price, stock, description, image, is_featured
          FROM products
          WHERE id = ?
          LIMIT 1'
@@ -88,6 +89,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $product['price'] = post_str('price');
     $product['stock'] = post_str('stock');
     $product['description'] = post_str('description');
+    // A checkbox is only sent when ticked.
+    $product['is_featured'] = isset($_POST['is_featured']) ? 1 : 0;
 
     // Validate product name.
     if (!validate_required($product['name'])) {
@@ -139,9 +142,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Description is too long.';
     }
 
+    // Validate the photo (optional). We trust only what PHP sees inside the
+    // file, never the file name or type the browser sends.
+    $upload = $_FILES['image'] ?? null;
+    $newImageTmp = null;
+    $newImageExt = null;
+
+    if ($upload && $upload['error'] !== UPLOAD_ERR_NO_FILE) {
+        $allowedTypes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+
+        if ($upload['error'] !== UPLOAD_ERR_OK) {
+            $errors[] = 'The photo could not be uploaded. Please try again.';
+        } elseif ($upload['size'] > 2 * 1024 * 1024) {
+            $errors[] = 'The photo must be 2 MB or smaller.';
+        } else {
+            $mime = (new finfo(FILEINFO_MIME_TYPE))->file($upload['tmp_name']);
+
+            if (!isset($allowedTypes[$mime]) || getimagesize($upload['tmp_name']) === false) {
+                $errors[] = 'The photo must be a JPG, PNG or WebP image.';
+            } else {
+                $newImageTmp = $upload['tmp_name'];
+                $newImageExt = $allowedTypes[$mime];
+            }
+        }
+    }
+
     // --------------------------------------------------
     // 5. SAVE PRODUCT IF THERE ARE NO VALIDATION ERRORS
     // --------------------------------------------------
+
+    if (empty($errors)) {
+        // Store the photo with a random name we choose (never the user's name),
+        // inside images/uploads/. The database keeps "uploads/<name>".
+        $imageName = $product['image'] ?: 'placeholder.jpg';
+        $oldImage = $imageName;
+
+        if ($newImageTmp !== null) {
+            $fileName = bin2hex(random_bytes(12)) . '.' . $newImageExt;
+
+            if (move_uploaded_file($newImageTmp, __DIR__ . '/../images/uploads/' . $fileName)) {
+                $imageName = 'uploads/' . $fileName;
+            } else {
+                $errors[] = 'The photo could not be saved. Please try again.';
+            }
+        }
+    }
 
     if (empty($errors)) {
         try {
@@ -154,7 +199,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                          category_id = ?,
                          price = ?,
                          stock = ?,
-                         description = ?
+                         description = ?,
+                         image = ?,
+                         is_featured = ?
                      WHERE id = ?'
                 );
 
@@ -164,19 +211,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $price,
                     $stock,
                     trim($product['description']),
+                    $imageName,
+                    $product['is_featured'],
                     $productId
                 ]);
+
+                // A new photo replaced an earlier uploaded one: remove the old
+                // file. Photos that came with the shop (images/*.jpg) are kept.
+                if ($imageName !== $oldImage && str_starts_with($oldImage, 'uploads/')) {
+                    $oldPath = __DIR__ . '/../images/' . $oldImage;
+                    if (is_file($oldPath)) {
+                        unlink($oldPath);
+                    }
+                }
 
                 set_flash('success', 'Product updated successfully.');
 
             } else {
 
                 // Insert a new product.
-                // The image column uses its database default.
+                // Without a photo the product keeps placeholder.jpg.
                 $insert = $pdo->prepare(
                     'INSERT INTO products
-                        (name, category_id, price, stock, description)
-                     VALUES (?, ?, ?, ?, ?)'
+                        (name, category_id, price, stock, description, image, is_featured)
+                     VALUES (?, ?, ?, ?, ?, ?, ?)'
                 );
 
                 $insert->execute([
@@ -184,7 +242,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $categoryId,
                     $price,
                     $stock,
-                    trim($product['description'])
+                    trim($product['description']),
+                    $imageName,
+                    $product['is_featured']
                 ]);
 
                 set_flash('success', 'Product created successfully.');
@@ -196,6 +256,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } catch (PDOException $exception) {
             // Keep technical database details out of the page.
             $errors[] = 'Could not save the product. Please try again.';
+
+            // Don't leave the new photo behind if the product was not saved.
+            if ($imageName !== $oldImage && is_file(__DIR__ . '/../images/' . $imageName)) {
+                unlink(__DIR__ . '/../images/' . $imageName);
+            }
         }
     }
 }
@@ -204,19 +269,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // 6. LOAD THE SHARED BLOOM HEADER
 // --------------------------------------------------
 
-$page_title = ($isEditing ? 'Edit Product' : 'Add Product') . ' | Bloom';
+$page_title = ($isEditing ? 'Edit Product' : 'Add Product') . ' — Fialka Admin';
 
+$extra_css = 'admin.css';
 require_once __DIR__ . '/../includes/header.php';
+require __DIR__ . '/_nav.php';
 ?>
 
 <!-- Product form heading -->
-<section>
-    <h1><?= $isEditing ? 'Edit Product' : 'Add Product' ?></h1>
+<section class="admin-form-head">
+    <a class="admin-back" href="<?= e(url('admin/products.php')) ?>">← All products</a>
+    <h1><?= $isEditing ? 'Edit product' : 'Add product' ?></h1>
 
     <p>
         <?= $isEditing
             ? 'Update the information for this product.'
-            : 'Add a new product to the Bloom collection.' ?>
+            : 'Add a new product to the Fialka shop.' ?>
     </p>
 </section>
 
@@ -232,7 +300,7 @@ require_once __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 
 <!-- Product form -->
-<section class="card">
+<section class="card admin-form-card">
 
     <form
         method="POST"
@@ -241,6 +309,7 @@ require_once __DIR__ . '/../includes/header.php';
             ($isEditing ? '?id=' . $productId : '')
         )) ?>"
         class="auth-form"
+        enctype="multipart/form-data"
     >
 
         <!-- Protect the form against CSRF attacks. -->
@@ -248,7 +317,7 @@ require_once __DIR__ . '/../includes/header.php';
 
         <!-- Product name -->
         <div class="form-row">
-            <label for="name">Product Name</label>
+            <label for="name">Product name</label>
 
             <input
                 type="text"
@@ -281,9 +350,12 @@ require_once __DIR__ . '/../includes/header.php';
             </select>
         </div>
 
+        <!-- Price and stock side by side. -->
+        <div class="admin-form-pair">
+
         <!-- Product price -->
         <div class="form-row">
-            <label for="price">Price (KGS)</label>
+            <label for="price">Price (сом)</label>
 
             <input
                 type="number"
@@ -300,7 +372,7 @@ require_once __DIR__ . '/../includes/header.php';
 
         <!-- Available stock -->
         <div class="form-row">
-            <label for="stock">Stock Quantity</label>
+            <label for="stock">Stock (bouquets available)</label>
 
             <input
                 type="number"
@@ -314,9 +386,39 @@ require_once __DIR__ . '/../includes/header.php';
             >
         </div>
 
+        </div>
+
+        <!-- Product photo: shows the current one, a new file replaces it. -->
+        <div class="form-row">
+            <label for="image">Photo</label>
+
+            <div class="admin-photo-field">
+                <img
+                    src="<?= e(url('images/' . ($product['image'] ?: 'placeholder.jpg'))) ?>"
+                    alt="Current photo"
+                    class="admin-photo-preview"
+                    id="image-preview"
+                >
+
+                <div>
+                    <input
+                        type="file"
+                        id="image"
+                        name="image"
+                        accept="image/jpeg,image/png,image/webp"
+                        aria-describedby="image-hint"
+                    >
+                    <small id="image-hint" class="admin-hint">
+                        JPG, PNG or WebP, up to 2 MB.
+                        <?= $isEditing ? 'Leave empty to keep the current photo.' : 'Without a photo a placeholder is shown.' ?>
+                    </small>
+                </div>
+            </div>
+        </div>
+
         <!-- Product description -->
         <div class="form-row">
-            <label for="description">Product Description</label>
+            <label for="description">Description</label>
 
             <textarea
                 id="description"
@@ -326,15 +428,25 @@ require_once __DIR__ . '/../includes/header.php';
             ><?= e($product['description']) ?></textarea>
         </div>
 
+        <!-- Featured products are shown on the home page. -->
+        <label class="admin-check">
+            <input type="checkbox" name="is_featured" value="1"
+                <?= (int) $product['is_featured'] === 1 ? 'checked' : '' ?>>
+            <span>
+                <strong>Featured</strong>
+                <small>Show this bouquet in “Featured Bouquets” on the home page (the newest 4 in stock are shown).</small>
+            </span>
+        </label>
+
         <!-- Form actions -->
-        <div>
+        <div class="admin-form-actions">
             <button type="submit" class="btn btn-primary">
-                <?= $isEditing ? 'Save Changes' : 'Create Product' ?>
+                <?= $isEditing ? 'Save changes' : 'Create product' ?>
             </button>
 
             <a
                 href="<?= e(url('admin/products.php')) ?>"
-                class="btn"
+                class="btn btn-secondary"
             >
                 Cancel
             </a>
@@ -344,7 +456,17 @@ require_once __DIR__ . '/../includes/header.php';
 
 </section>
 
+<script>
+// Show the chosen photo right away, before saving.
+document.getElementById('image').addEventListener('change', function () {
+    if (this.files && this.files[0]) {
+        document.getElementById('image-preview').src = URL.createObjectURL(this.files[0]);
+    }
+});
+</script>
+
 <?php
 // Load the shared footer.
+require __DIR__ . '/_nav_end.php';
 require_once __DIR__ . '/../includes/footer.php';
 ?>

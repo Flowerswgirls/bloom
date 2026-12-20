@@ -1,0 +1,454 @@
+/* "My account" pages: Profile, My orders, Saved bouquets.
+   Owner: Aruuke (M4). Uses the colour variables from style.css. */
+
+/* ---------- Layout: side menu + content ---------- */
+
+.account-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.account-main {
+  min-width: 0;
+}
+
+.account-main > h1:first-child {
+  margin-top: 0;
+}
+
+/* ---------- Side menu ---------- */
+
+.account-sidebar {
+  position: sticky;
+  top: 24px;
+  padding: 20px 12px;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.account-sidebar-title {
+  margin: 0 0 12px;
+  padding: 0 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.account-sidebar-title span {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-main);
+}
+
+.account-sidebar ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-sidebar li + li {
+  margin-top: 4px;
+}
+
+.account-sidebar a {
+  display: block;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-main);
+  text-decoration: none;
+}
+
+.account-sidebar a:hover {
+  background: var(--bg-blush);
+}
+
+.account-sidebar a.is-active {
+  background: var(--bg-blush);
+  color: var(--brand-primary);
+  font-weight: 700;
+}
+
+.account-sidebar .account-sidebar-admin {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.account-sidebar-admin a {
+  color: var(--brand-primary);
+}
+
+/* ---------- My orders: compact list ---------- */
+
+.order-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 16px 0 24px;
+  color: var(--text-muted);
+}
+
+.order-summary strong {
+  color: var(--text-main);
+}
+
+.order-card {
+  margin-bottom: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.order-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.order-card-head h2,
+.order-card-head h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.order-card-date {
+  color: var(--text-muted);
+}
+
+.order-card-total {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.order-items {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.order-items th,
+.order-items td {
+  padding: 8px 18px;
+  text-align: left;
+}
+
+.order-items th {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.order-items td + td,
+.order-items th + th {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.order-items tbody tr + tr td {
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Status pill (used on My orders) */
+.status-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--border-subtle);
+  font-size: 0.85rem;
+}
+
+.status-pill.is-pending {
+  background: var(--bg-blush);
+  color: var(--brand-primary);
+}
+
+.status-pill.is-confirmed {
+  background: #e7f1fb;
+}
+
+.status-pill.is-delivered {
+  background: #e5f4e4;
+}
+
+.status-pill.is-cancelled {
+  background: #f0efec;
+  color: var(--text-muted);
+}
+
+/* ---------- Phones and tablets: side menu becomes tabs ---------- */
+
+@media (max-width: 768px) {
+  .account-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .account-sidebar {
+    position: static;
+    padding: 0 0 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .account-sidebar-title {
+    display: none;
+  }
+
+  .account-sidebar ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .account-sidebar li + li,
+  .account-sidebar .account-sidebar-admin {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .order-card-total {
+    margin-left: 0;
+  }
+}
+
+.order-items-empty {
+  margin: 0;
+  padding: 12px 18px;
+  color: var(--text-muted);
+}
+
+/* Same column widths in every order, so the lists line up. */
+.order-items {
+  table-layout: fixed;
+}
+
+.order-items th:first-child {
+  width: 52%;
+}
+
+.order-items th:nth-child(2) {
+  width: 10%;
+}
+
+.order-items td:first-child {
+  overflow-wrap: anywhere;
+}
+
+/* Phones: hide the unit price column (the subtotal is enough there). */
+@media (max-width: 600px) {
+  .order-items th:nth-child(3),
+  .order-items td:nth-child(3) {
+    display: none;
+  }
+
+  .order-items th:first-child {
+    width: auto;
+  }
+
+  .order-items th,
+  .order-items td {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+
+/* ==================================================
+   Polish: shared look for buttons, forms and cards
+   ================================================== */
+
+/* Shop font on every button (browsers use their own font otherwise). */
+.account-main .btn,
+.account-main button,
+.contact-page .btn {
+  font-family: var(--font-sans);
+}
+
+.account-main > h1:first-child + p,
+.account-head p {
+  margin-top: 0;
+  color: var(--text-muted);
+}
+
+/* Buttons only as wide as their text inside account forms. */
+.account-main .auth-form .btn {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.account-main .card h2 {
+  margin: 0 0 1rem;
+  font-size: 1.2rem;
+}
+
+/* Profile: two cards side by side. */
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+/* Contact page */
+.contact-page h1 {
+  margin-top: 0;
+}
+
+.contact-page h1 + p {
+  color: var(--text-muted);
+}
+
+.contact-page .auth-form .btn {
+  margin-top: 4px;
+}
+
+/* Page head with an action on the right. */
+.account-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 20px;
+}
+
+.account-head h1 {
+  margin: 0 0 4px;
+}
+
+.empty-note p {
+  margin-top: 0;
+}
+
+/* Saved bouquets */
+.bouquet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.25rem;
+}
+
+.bouquet-card {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.bouquet-card-head h2 {
+  margin: 0 0 2px;
+  font-size: 1.15rem;
+}
+
+.bouquet-card-date {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.bouquet-stems {
+  list-style: none;
+  margin: 14px 0;
+  padding: 0;
+  font-size: 0.92rem;
+}
+
+.bouquet-stems li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+.bouquet-stems li > span:last-child {
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.bouquet-stem-color {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-blush);
+  font-size: 0.78rem;
+}
+
+.bouquet-card-empty {
+  color: var(--text-muted);
+}
+
+.bouquet-card-foot {
+  margin-top: auto;
+}
+
+.bouquet-card-price {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 12px;
+}
+
+.bouquet-card-price span {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.bouquet-card-price strong {
+  color: var(--brand-primary);
+  font-size: 1.15rem;
+}
+
+.bouquet-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bouquet-card-actions form {
+  margin: 0;
+}
+
+.btn-link-danger {
+  background: none;
+  border: 0;
+  padding: 0.6rem 0.25rem;
+  color: #b42318;
+  font-weight: 500;
+}
+
+.btn-link-danger:hover {
+  text-decoration: underline;
+}
+
+/* Same size for white and pink buttons. */
+.account-main .btn-secondary {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* My orders: cancel line under a pending order. */
+.order-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}

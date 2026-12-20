@@ -8,12 +8,26 @@
  */
 
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/auth.php';
 
 // Store form errors and previously entered values.
 $errors = [];
 $name = '';
 $email = '';
 $message = '';
+
+// Logged-in customers don't have to type their name and email again:
+// fill them in from their account (they can still change them).
+if (is_logged_in()) {
+    $accountStmt = db()->prepare('SELECT name, email FROM users WHERE id = ?');
+    $accountStmt->execute([(int) $_SESSION['user_id']]);
+    $account = $accountStmt->fetch();
+
+    if ($account) {
+        $name = (string) $account['name'];
+        $email = (string) $account['email'];
+    }
+}
 
 // Process the form after submission.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -58,13 +72,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Load the shared website header.
-$page_title = 'Contact Us';
+$page_title = 'Contact Us — Fialka';
+$extra_css = 'account.css';
 require __DIR__ . '/../includes/header.php';
 ?>
 
-<section class="auth-page">
+<section class="auth-page contact-page">
 
-    <h1>Contact Us</h1>
+    <h1>Contact us</h1>
 
     <p>
         Have a question or need help?
@@ -91,7 +106,7 @@ require __DIR__ . '/../includes/header.php';
         <?= csrf_field() ?>
 
         <div class="form-row">
-            <label for="name">Your Name</label>
+            <label for="name">Your name</label>
 
             <input
                 type="text"
@@ -104,7 +119,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="form-row">
-            <label for="email">Email Address</label>
+            <label for="email">Email address</label>
 
             <input
                 type="email"
@@ -117,7 +132,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="form-row">
-            <label for="message">Your Message</label>
+            <label for="message">Your message</label>
 
             <textarea
                 id="message"
@@ -129,7 +144,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <button type="submit" class="btn btn-primary">
-            Send Message
+            Send message
         </button>
 
     </form>
