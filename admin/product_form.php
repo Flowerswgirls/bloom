@@ -1,4 +1,3 @@
-
 <?php
 // Only administrators can add or edit products.
 require_once __DIR__ . '/../includes/auth.php';
@@ -35,7 +34,8 @@ $product = [
     'category_id' => '',
     'price' => '',
     'stock' => '',
-    'description' => ''
+    'description' => '',
+    'image' => 'placeholder.jpg'
 ];
 
 // --------------------------------------------------
@@ -44,7 +44,7 @@ $product = [
 
 if ($isEditing) {
     $statement = $pdo->prepare(
-        'SELECT id, name, category_id, price, stock, description
+        'SELECT id, name, category_id, price, stock, description, image
          FROM products
          WHERE id = ?
          LIMIT 1'
@@ -139,9 +139,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Description is too long.';
     }
 
+    // Validate the photo (optional). We trust only what PHP sees inside the
+    // file, never the file name or type the browser sends.
+    $upload = $_FILES['image'] ?? null;
+    $newImageTmp = null;
+    $newImageExt = null;
+
+    if ($upload && $upload['error'] !== UPLOAD_ERR_NO_FILE) {
+        $allowedTypes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+
+        if ($upload['error'] !== UPLOAD_ERR_OK) {
+            $errors[] = 'The photo could not be uploaded. Please try again.';
+        } elseif ($upload['size'] > 2 * 1024 * 1024) {
+            $errors[] = 'The photo must be 2 MB or smaller.';
+        } else {
+            $mime = (new finfo(FILEINFO_MIME_TYPE))->file($upload['tmp_name']);
+
+            if (!isset($allowedTypes[$mime]) || getimagesize($upload['tmp_name']) === false) {
+                $errors[] = 'The photo must be a JPG, PNG or WebP image.';
+            } else {
+                $newImageTmp = $upload['tmp_name'];
+                $newImageExt = $allowedTypes[$mime];
+            }
+        }
+    }
+
     // --------------------------------------------------
     // 5. SAVE PRODUCT IF THERE ARE NO VALIDATION ERRORS
     // --------------------------------------------------
+
+    if (empty($errors)) {
+        // Store the photo with a random name we choose (never the user's name),
+        // inside images/uploads/. The database keeps "uploads/<name>".
+        $imageName = $product['image'] ?: 'placeholder.jpg';
+        $oldImage = $imageName;
+
+        if ($newImageTmp !== null) {
+            $fileName = bin2hex(random_bytes(12)) . '.' . $newImageExt;
+
+            if (move_uploaded_file($newImageTmp, __DIR__ . '/../images/uploads/' . $fileName)) {
+                $imageName = 'uploads/' . $fileName;
+            } else {
+                $errors[] = 'The photo could not be saved. Please try again.';
+            }
+        }
+    }
 
     if (empty($errors)) {
         try {
@@ -154,7 +196,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                          category_id = ?,
                          price = ?,
                          stock = ?,
-                         description = ?
+                         description = ?,
+                         image = ?
                      WHERE id = ?'
                 );
 
@@ -164,19 +207,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $price,
                     $stock,
                     trim($product['description']),
+                    $imageName,
                     $productId
                 ]);
+
+                // A new photo replaced an earlier uploaded one: remove the old
+                // file. Photos that came with the shop (images/*.jpg) are kept.
+                if ($imageName !== $oldImage && str_starts_with($oldImage, 'uploads/')) {
+                    $oldPath = __DIR__ . '/../images/' . $oldImage;
+                    if (is_file($oldPath)) {
+                        unlink($oldPath);
+                    }
+                }
 
                 set_flash('success', 'Product updated successfully.');
 
             } else {
 
                 // Insert a new product.
-                // The image column uses its database default.
+                // Without a photo the product keeps placeholder.jpg.
                 $insert = $pdo->prepare(
                     'INSERT INTO products
-                        (name, category_id, price, stock, description)
-                     VALUES (?, ?, ?, ?, ?)'
+                        (name, category_id, price, stock, description, image)
+                     VALUES (?, ?, ?, ?, ?, ?)'
                 );
 
                 $insert->execute([
@@ -184,7 +237,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $categoryId,
                     $price,
                     $stock,
-                    trim($product['description'])
+                    trim($product['description']),
+                    $imageName
                 ]);
 
                 set_flash('success', 'Product created successfully.');
@@ -196,6 +250,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } catch (PDOException $exception) {
             // Keep technical database details out of the page.
             $errors[] = 'Could not save the product. Please try again.';
+
+            // Don't leave the new photo behind if the product was not saved.
+            if ($imageName !== $oldImage && is_file(__DIR__ . '/../images/' . $imageName)) {
+                unlink(__DIR__ . '/../images/' . $imageName);
+            }
         }
     }
 }
@@ -244,6 +303,7 @@ require __DIR__ . '/_nav.php';
             ($isEditing ? '?id=' . $productId : '')
         )) ?>"
         class="auth-form"
+        enctype="multipart/form-data"
     >
 
         <!-- Protect the form against CSRF attacks. -->
@@ -322,6 +382,34 @@ require __DIR__ . '/_nav.php';
 
         </div>
 
+        <!-- Product photo: shows the current one, a new file replaces it. -->
+        <div class="form-row">
+            <label for="image">Photo</label>
+
+            <div class="admin-photo-field">
+                <img
+                    src="<?= e(url('images/' . ($product['image'] ?: 'placeholder.jpg'))) ?>"
+                    alt="Current photo"
+                    class="admin-photo-preview"
+                    id="image-preview"
+                >
+
+                <div>
+                    <input
+                        type="file"
+                        id="image"
+                        name="image"
+                        accept="image/jpeg,image/png,image/webp"
+                        aria-describedby="image-hint"
+                    >
+                    <small id="image-hint" class="admin-hint">
+                        JPG, PNG or WebP, up to 2 MB.
+                        <?= $isEditing ? 'Leave empty to keep the current photo.' : 'Without a photo a placeholder is shown.' ?>
+                    </small>
+                </div>
+            </div>
+        </div>
+
         <!-- Product description -->
         <div class="form-row">
             <label for="description">Description</label>
@@ -351,6 +439,15 @@ require __DIR__ . '/_nav.php';
     </form>
 
 </section>
+
+<script>
+// Show the chosen photo right away, before saving.
+document.getElementById('image').addEventListener('change', function () {
+    if (this.files && this.files[0]) {
+        document.getElementById('image-preview').src = URL.createObjectURL(this.files[0]);
+    }
+});
+</script>
 
 <?php
 // Load the shared footer.
