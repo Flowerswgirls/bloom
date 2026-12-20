@@ -377,3 +377,267 @@ a.admin-stat:hover {
 .admin-sidebar-shop.admin-sidebar-shop-next {
   margin-top: 8px;
 }
+
+/* ==================================================
+   Polish: page heads, filters, product rows, messages
+   ================================================== */
+
+.admin-main h1 {
+  margin: 0 0 4px;
+}
+
+.admin-main h1 + p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* Shop font on every button (browsers use their own font otherwise). */
+.admin-main .btn,
+.admin-main button {
+  font-family: var(--font-sans);
+}
+
+.btn-small {
+  padding: 6px 14px;
+  font-size: 0.85rem;
+}
+
+.btn-danger {
+  background: #fff;
+  color: #b42318;
+  border: 1px solid #fecdca;
+}
+
+.btn-danger:hover {
+  background: #fef3f2;
+  border-color: #b42318;
+}
+
+.admin-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 20px;
+}
+
+.admin-form-head {
+  margin-bottom: 20px;
+}
+
+.admin-back {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: var(--brand-primary);
+  font-size: 0.9rem;
+}
+
+/* Product filters in one row. */
+.admin-filter {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 20px;
+  padding: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.admin-filter-actions,
+.admin-row-actions,
+.admin-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.admin-row-actions form {
+  margin: 0;
+}
+
+/* Product table: photo + name. */
+.admin-products td {
+  vertical-align: middle;
+}
+
+.admin-product {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-product-img {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--bg-blush);
+}
+
+.admin-product-meta {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.admin-featured {
+  color: var(--brand-primary);
+}
+
+.admin-nowrap {
+  white-space: nowrap;
+}
+
+.admin-stock {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.admin-stock.is-ok {
+  background: #e7f4ec;
+  color: #1e6b3a;
+}
+
+.admin-stock.is-low {
+  background: #fff4e0;
+  color: #8a5300;
+}
+
+.admin-stock.is-out {
+  background: #fef3f2;
+  color: #b42318;
+}
+
+/* Messages */
+.admin-messages {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-message {
+  padding: 18px 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.admin-message.is-unread {
+  border-color: var(--brand-primary);
+  box-shadow: inset 4px 0 0 var(--brand-primary);
+}
+
+.admin-message-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.admin-message-head h3 {
+  margin: 0 0 2px;
+  font-size: 1.05rem;
+}
+
+.admin-message-head a {
+  color: var(--brand-primary);
+  font-size: 0.9rem;
+}
+
+.admin-message-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.admin-message-text {
+  margin: 12px 0 16px;
+  white-space: normal;
+  line-height: 1.6;
+}
+
+/* Product form */
+.admin-form-card {
+  max-width: 640px;
+}
+
+.admin-form-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.admin-form-actions {
+  margin-top: 4px;
+}
+
+@media (max-width: 768px) {
+  .admin-filter {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-form-pair {
+    grid-template-columns: 1fr;
+  }
+
+  /* Table rows: hide the category column to save space. */
+  .admin-products th:nth-child(2),
+  .admin-products td:nth-child(2) {
+    display: none;
+  }
+}
+
+/* Same size for white and pink buttons. */
+.admin-main .btn-secondary {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.admin-main .btn-secondary.btn-small,
+.admin-main .btn-small {
+  font-size: 0.85rem;
+}
+
+/* Phones: each product row becomes a small card (no sideways scrolling). */
+@media (max-width: 600px) {
+  .admin-products thead {
+    display: none;
+  }
+
+  .admin-products,
+  .admin-products tbody {
+    display: block;
+  }
+
+  .admin-products tr {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .admin-products td {
+    padding: 0;
+    border: 0;
+  }
+
+  /* Photo and name take the whole first line. */
+  .admin-products td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .admin-products td:last-child {
+    grid-column: 1 / -1;
+  }
+}

@@ -180,9 +180,12 @@ require __DIR__ . '/_account_nav.php';
 <h1>Profile</h1>
 <p>Your name, email and password.</p>
 
+<!-- Two cards side by side on a computer, one under the other on a phone. -->
+<div class="profile-grid">
+
 <section class="card">
 
-    <h2>Personal Information</h2>
+    <h2>Personal information</h2>
 
     <?php if (!empty($errors)): ?>
         <div class="flash flash-error" role="alert">
@@ -229,7 +232,7 @@ require __DIR__ . '/_account_nav.php';
         </div>
 
         <button type="submit" class="btn btn-primary">
-            Save Changes
+            Save changes
         </button>
 
     </form>
@@ -238,7 +241,7 @@ require __DIR__ . '/_account_nav.php';
 
 <section class="card">
 
-    <h2>Change Password</h2>
+    <h2>Change password</h2>
 
     <?php if (!empty($passwordErrors)): ?>
         <div class="flash flash-error" role="alert">
@@ -300,12 +303,14 @@ require __DIR__ . '/_account_nav.php';
         </div>
 
         <button type="submit" class="btn btn-primary">
-            Change Password
+            Change password
         </button>
 
     </form>
 
 </section>
+
+</div>
 
 <?php
 // Load Bloom's shared footer.

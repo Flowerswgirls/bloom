@@ -212,8 +212,9 @@ require __DIR__ . '/_nav.php';
 ?>
 
 <!-- Product form heading -->
-<section>
-    <h1><?= $isEditing ? 'Edit Product' : 'Add Product' ?></h1>
+<section class="admin-form-head">
+    <a class="admin-back" href="<?= e(url('admin/products.php')) ?>">← All products</a>
+    <h1><?= $isEditing ? 'Edit product' : 'Add product' ?></h1>
 
     <p>
         <?= $isEditing
@@ -234,7 +235,7 @@ require __DIR__ . '/_nav.php';
 <?php endif; ?>
 
 <!-- Product form -->
-<section class="card">
+<section class="card admin-form-card">
 
     <form
         method="POST"
@@ -250,7 +251,7 @@ require __DIR__ . '/_nav.php';
 
         <!-- Product name -->
         <div class="form-row">
-            <label for="name">Product Name</label>
+            <label for="name">Product name</label>
 
             <input
                 type="text"
@@ -283,6 +284,9 @@ require __DIR__ . '/_nav.php';
             </select>
         </div>
 
+        <!-- Price and stock side by side. -->
+        <div class="admin-form-pair">
+
         <!-- Product price -->
         <div class="form-row">
             <label for="price">Price (сом)</label>
@@ -302,7 +306,7 @@ require __DIR__ . '/_nav.php';
 
         <!-- Available stock -->
         <div class="form-row">
-            <label for="stock">Stock Quantity</label>
+            <label for="stock">Stock (bouquets available)</label>
 
             <input
                 type="number"
@@ -316,9 +320,11 @@ require __DIR__ . '/_nav.php';
             >
         </div>
 
+        </div>
+
         <!-- Product description -->
         <div class="form-row">
-            <label for="description">Product Description</label>
+            <label for="description">Description</label>
 
             <textarea
                 id="description"
@@ -329,14 +335,14 @@ require __DIR__ . '/_nav.php';
         </div>
 
         <!-- Form actions -->
-        <div>
+        <div class="admin-form-actions">
             <button type="submit" class="btn btn-primary">
-                <?= $isEditing ? 'Save Changes' : 'Create Product' ?>
+                <?= $isEditing ? 'Save changes' : 'Create product' ?>
             </button>
 
             <a
                 href="<?= e(url('admin/products.php')) ?>"
-                class="btn"
+                class="btn btn-secondary"
             >
                 Cancel
             </a>

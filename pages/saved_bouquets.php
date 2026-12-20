@@ -125,90 +125,102 @@ require_once __DIR__ . '/../includes/header.php';
 require __DIR__ . '/_account_nav.php';
 ?>
 
-<h1>Saved Bouquets</h1>
-
-<p>Bouquets you built and saved. Order one again or delete the ones you no longer need.</p>
+<div class="account-head">
+    <div>
+        <h1>Saved bouquets</h1>
+        <p>Bouquets you built and saved. Order one again or delete the ones you no longer need.</p>
+    </div>
+    <a href="<?= e(url('pages/builder.php')) ?>" class="btn btn-secondary">+ Build a new one</a>
+</div>
 
 <?php if (empty($bouquets)): ?>
 
     <!-- Display a message when the customer has no saved bouquets. -->
-    <div class="card">
+    <div class="empty-note">
         <p>You haven't saved any bouquets yet.</p>
-
-        <a href="<?= e(url('pages/builder.php')) ?>" class="btn btn-primary">
-            Build a Bouquet
-        </a>
+        <a href="<?= e(url('pages/builder.php')) ?>" class="btn btn-primary">Build a bouquet</a>
     </div>
 
 <?php else: ?>
 
+    <div class="bouquet-grid">
     <?php foreach ($bouquets as $bouquet): ?>
         <?php
         $items = $itemsByBouquet[(int) $bouquet['id']] ?? [];
         $total = 0.0;
+        $stems = 0;
         foreach ($items as $item) {
             $total += (float) $item['price'] * (int) $item['quantity'];
+            $stems += (int) $item['quantity'];
         }
         ?>
 
-        <article class="card">
+        <article class="bouquet-card">
 
-            <h2><?= e($bouquet['name']) ?></h2>
-
-            <p>
-                Saved on
-                <strong><?= e(date('d M Y', strtotime($bouquet['created_at']))) ?></strong>
-            </p>
+            <header class="bouquet-card-head">
+                <h2><?= e($bouquet['name']) ?></h2>
+                <span class="bouquet-card-date">
+                    Saved <?= e(date('d M Y', strtotime($bouquet['created_at']))) ?>
+                    · <?= $stems ?> <?= $stems === 1 ? 'stem' : 'stems' ?>
+                </span>
+            </header>
 
             <?php if (empty($items)): ?>
 
-                <p>This bouquet has no stems.</p>
+                <p class="bouquet-card-empty">This bouquet has no stems.</p>
 
             <?php else: ?>
 
-                <ul>
+                <ul class="bouquet-stems">
                     <?php foreach ($items as $item): ?>
                         <li>
-                            <?= (int) $item['quantity'] ?> ×
-                            <?= e($item['name']) ?>
-                            (<?= e($item['color']) ?>)
-                            — <?= e(format_price((float) $item['price'] * (int) $item['quantity'])) ?>
+                            <span>
+                                <strong><?= (int) $item['quantity'] ?> ×</strong>
+                                <?= e($item['name']) ?>
+                                <span class="bouquet-stem-color"><?= e($item['color']) ?></span>
+                            </span>
+                            <span><?= e(format_price((float) $item['price'] * (int) $item['quantity'])) ?></span>
                         </li>
                     <?php endforeach; ?>
                 </ul>
 
-                <!-- Current price, calculated from today's stem prices. -->
-                <p>
-                    Current price:
-                    <strong><?= e(format_price($total)) ?></strong>
-                </p>
-
             <?php endif; ?>
 
-            <div class="actions">
+            <footer class="bouquet-card-foot">
 
                 <?php if (!empty($items)): ?>
-                    <form method="post" action="<?= e(url('pages/saved_bouquets.php')) ?>" style="display:inline">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="action" value="reorder">
-                        <input type="hidden" name="id" value="<?= (int) $bouquet['id'] ?>">
-                        <button type="submit" class="btn btn-primary">Order again</button>
-                    </form>
+                    <!-- Current price, calculated from today's stem prices. -->
+                    <div class="bouquet-card-price">
+                        <span>Price today</span>
+                        <strong><?= e(format_price($total)) ?></strong>
+                    </div>
                 <?php endif; ?>
 
-                <form method="post" action="<?= e(url('pages/saved_bouquets.php')) ?>" style="display:inline"
-                      onsubmit="return confirm('Delete this bouquet? This cannot be undone.');">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="action" value="delete">
-                    <input type="hidden" name="id" value="<?= (int) $bouquet['id'] ?>">
-                    <button type="submit" class="btn">Delete</button>
-                </form>
+                <div class="bouquet-card-actions">
+                    <?php if (!empty($items)): ?>
+                        <form method="post" action="<?= e(url('pages/saved_bouquets.php')) ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="reorder">
+                            <input type="hidden" name="id" value="<?= (int) $bouquet['id'] ?>">
+                            <button type="submit" class="btn btn-primary">Add to cart</button>
+                        </form>
+                    <?php endif; ?>
 
-            </div>
+                    <form method="post" action="<?= e(url('pages/saved_bouquets.php')) ?>"
+                          onsubmit="return confirm('Delete this bouquet? This cannot be undone.');">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="id" value="<?= (int) $bouquet['id'] ?>">
+                        <button type="submit" class="btn btn-link-danger">Delete</button>
+                    </form>
+                </div>
+
+            </footer>
 
         </article>
 
     <?php endforeach; ?>
+    </div>
 
 <?php endif; ?>
 
