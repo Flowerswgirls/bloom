@@ -12,7 +12,7 @@ $featured = db()->query(
 
 $categories = db()->query('SELECT id, name FROM categories ORDER BY name')->fetchAll();
 
-$page_title = 'Fialka — Fresh Bouquets';
+$page_title = 'Fresh Bouquets';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
