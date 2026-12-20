@@ -24,6 +24,37 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     totalEl.textContent = total.toFixed(2) + ' сом';
     if (countEl) { countEl.textContent = count; }
+    renderPicked();
+  }
+
+  // List of chosen stems in "Your bouquet", each with a × to remove it.
+  // Names are set with textContent, so they can never be read as HTML.
+  var pickedEl = document.getElementById('builder-picked');
+  function renderPicked() {
+    if (!pickedEl) { return; }
+    pickedEl.textContent = '';
+    inputs.forEach(function (input) {
+      var qty = qtyOf(input);
+      if (qty === 0) { return; }
+
+      var li = document.createElement('li');
+      var label = document.createElement('span');
+      label.textContent = qty + ' × ' + input.dataset.name;
+
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'builder-remove';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', 'Remove ' + input.dataset.name);
+      remove.addEventListener('click', function () {
+        input.value = 0;
+        updateTotal();
+      });
+
+      li.appendChild(label);
+      li.appendChild(remove);
+      pickedEl.appendChild(li);
+    });
   }
 
   function addStepper(input) {

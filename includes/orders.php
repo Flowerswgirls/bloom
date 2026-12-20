@@ -23,7 +23,7 @@ function cart_lines(): array
     if ($productQty) {
         $ids   = array_map('intval', array_keys($productQty));
         $marks = implode(',', array_fill(0, count($ids), '?'));
-        $stmt  = db()->prepare("SELECT id, name, price FROM products WHERE id IN ($marks)");
+        $stmt  = db()->prepare("SELECT id, name, price, image FROM products WHERE id IN ($marks)");
         $stmt->execute($ids);
         foreach ($stmt->fetchAll() as $row) {
             $qty     = (int) ($productQty[(int) $row['id']] ?? 0);
@@ -32,6 +32,7 @@ function cart_lines(): array
                 'type'     => 'product',
                 'id'       => (int) $row['id'],
                 'name'     => (string) $row['name'],
+                'image'    => (string) ($row['image'] ?: 'placeholder.jpg'),
                 'price'    => $price,
                 'qty'      => $qty,
                 'subtotal' => $price * $qty,
@@ -59,6 +60,7 @@ function cart_lines(): array
                 'type'     => 'custom',
                 'id'       => (int) $row['id'],
                 'name'     => (string) $row['name'],
+                'image'    => null,
                 'price'    => $price,
                 'qty'      => $qty,
                 'subtotal' => $price * $qty,
@@ -105,6 +107,47 @@ function create_order(int $userId, array $data, array $lines): int
             }
         }
 
+        // Custom bouquets use stems: count how many of each stem the whole
+        // order needs (stems per bouquet x number of bouquets).
+        $stemsNeeded = [];
+        $customQty = [];
+        foreach ($lines as $line) {
+            if ($line['type'] === 'custom') {
+                $customQty[$line['id']] = $line['qty'];
+            }
+        }
+        if ($customQty) {
+            $marks = implode(',', array_fill(0, count($customQty), '?'));
+            $stmt  = $pdo->prepare(
+                "SELECT custom_bouquet_id, flower_id, quantity
+                 FROM custom_bouquet_items
+                 WHERE custom_bouquet_id IN ($marks)"
+            );
+            $stmt->execute(array_keys($customQty));
+            foreach ($stmt->fetchAll() as $row) {
+                $fid = (int) $row['flower_id'];
+                $stemsNeeded[$fid] = ($stemsNeeded[$fid] ?? 0)
+                    + (int) $row['quantity'] * $customQty[(int) $row['custom_bouquet_id']];
+            }
+        }
+
+        // Check the stems while holding the rows, the same way as products.
+        if ($stemsNeeded) {
+            $marks = implode(',', array_fill(0, count($stemsNeeded), '?'));
+            $stmt  = $pdo->prepare("SELECT id, name, stock FROM flowers WHERE id IN ($marks) FOR UPDATE");
+            $stmt->execute(array_keys($stemsNeeded));
+            $flowerRows = [];
+            foreach ($stmt->fetchAll() as $row) {
+                $flowerRows[(int) $row['id']] = $row;
+            }
+            foreach ($stemsNeeded as $fid => $qty) {
+                if (!isset($flowerRows[$fid]) || (int) $flowerRows[$fid]['stock'] < $qty) {
+                    $stemName = $flowerRows[$fid]['name'] ?? 'one of the stems';
+                    throw new RuntimeException('Sorry, we don\'t have enough ' . $stemName . ' for your bouquet right now.');
+                }
+            }
+        }
+
         $stmt = $pdo->prepare(
             "INSERT INTO orders (user_id, customer_name, phone, address, delivery_date, note, total, status)
              VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')"
@@ -139,6 +182,12 @@ function create_order(int $userId, array $data, array $lines): int
             if ($isProduct) {
                 $stockStmt->execute([$line['qty'], $line['id']]);
             }
+        }
+
+        // Take the stems of the custom bouquets out of stock.
+        $stemStmt = $pdo->prepare('UPDATE flowers SET stock = stock - ? WHERE id = ?');
+        foreach ($stemsNeeded as $fid => $qty) {
+            $stemStmt->execute([$qty, $fid]);
         }
 
         $pdo->commit();
@@ -199,6 +248,25 @@ function create_custom_bouquet(int $userId, string $name, array $stems): int
             }
             if ($stock[$fid] < $q) {
                 throw new RuntimeException('There is not enough stock for one of the stems.');
+            }
+        }
+
+        // The same bouquet again (same name, same stems)? Reuse it, so
+        // "Add to cart" twice doesn't fill Saved bouquets with copies.
+        $existing = $pdo->prepare('SELECT id FROM custom_bouquets WHERE user_id = ? AND name = ?');
+        $existing->execute([$userId, $name]);
+        $itemsOf = $pdo->prepare('SELECT flower_id, quantity FROM custom_bouquet_items WHERE custom_bouquet_id = ?');
+        ksort($wanted);
+        foreach ($existing->fetchAll(PDO::FETCH_COLUMN) as $existingId) {
+            $itemsOf->execute([(int) $existingId]);
+            $have = [];
+            foreach ($itemsOf->fetchAll() as $row) {
+                $have[(int) $row['flower_id']] = (int) $row['quantity'];
+            }
+            ksort($have);
+            if ($have === $wanted) {
+                $pdo->commit();
+                return (int) $existingId;
             }
         }
 

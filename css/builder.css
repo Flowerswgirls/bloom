@@ -178,3 +178,185 @@
   .stem .qty { grid-column: 1 / -1; justify-self: start; }
   .actions { flex-direction: column; align-items: stretch; }
 }
+
+/* ---------- Polish: builder ---------- */
+.stem-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.stem-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  flex-shrink: 0;
+}
+
+.builder-picked {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  font-size: 0.92rem;
+}
+.builder-picked li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px dashed #eee;
+}
+.builder-remove {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: #f6e3ea;
+  color: #b5295a;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.builder-remove:hover { background: #b5295a; color: #fff; }
+.builder-hint {
+  margin: 14px 0 0;
+  color: #777;
+  font-size: 0.85rem;
+}
+
+/* ---------- Polish: cart ---------- */
+.cart-table td { vertical-align: middle; }
+.cart-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cart-item small {
+  display: block;
+  color: #777;
+}
+.cart-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.cart-thumb-custom {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #fbe9f0;
+  color: #b5295a;
+  font-size: 1.5rem;
+}
+.cart-qty { margin: 0; }
+.cart-qty button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.cart-qty-value {
+  min-width: 32px;
+  text-align: center;
+  font-weight: 600;
+}
+
+/* ---------- Polish: checkout (form left, order right) ---------- */
+.checkout-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr);
+  gap: 24px;
+  align-items: start;
+}
+.checkout-form,
+.checkout-summary {
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 12px;
+}
+.checkout-form h2,
+.checkout-summary h2 { margin-top: 0; }
+.checkout-form .form-row { margin-bottom: 16px; }
+.checkout-form input,
+.checkout-form textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font: inherit;
+  box-sizing: border-box;
+}
+.checkout-form input:focus,
+.checkout-form textarea:focus {
+  outline: 2px solid #f2b6cd;
+  border-color: #b5295a;
+}
+.checkout-form [aria-invalid="true"] { border-color: #b3261e; background: #fef6f5; }
+.field-error { color: #b3261e; font-size: 0.88rem; }
+.field-hint,
+.field-optional { color: #777; font-size: 0.85rem; font-weight: 400; }
+
+.checkout-summary {
+  position: sticky;
+  top: 16px;
+}
+.checkout-lines {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.checkout-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+}
+.checkout-lines li span:last-child { white-space: nowrap; }
+.checkout-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.checkout-submit { width: 100%; margin-top: 8px; }
+.checkout-back {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  color: #b5295a;
+}
+
+@media (max-width: 768px) {
+  .checkout-layout { grid-template-columns: 1fr; }
+  .checkout-summary { position: static; }
+}
+
+/* Keep hidden screen-reader labels inside the table box. */
+.cart-table th,
+.cart-table td { position: relative; }
+
+/* ---------- Phones: each cart row becomes a small card ---------- */
+@media (max-width: 600px) {
+  .cart .cart-table thead { display: none; }
+  .cart .cart-table,
+  .cart .cart-table tbody { display: block; }
+  .cart .cart-table tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+  }
+  .cart .cart-table td {
+    padding: 0;
+    border: 0;
+  }
+  /* Photo and name on the first line; price is shown in the subtotal. */
+  .cart .cart-table td:nth-child(1) { grid-column: 1 / -1; }
+  .cart .cart-table td:nth-child(2) { display: none; }
+  .cart .cart-table td:nth-child(4) { text-align: right; font-weight: 600; }
+  .cart .cart-table td:nth-child(5) { grid-column: 1 / -1; }
+}

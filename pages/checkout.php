@@ -21,6 +21,17 @@ $values = [
 ];
 $errors = [];
 
+// Returning customers: fill in the phone and address from their last order
+// (they can change them).
+$lastOrder = db()->prepare(
+    'SELECT phone, address FROM orders WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 1'
+);
+$lastOrder->execute([(int) $user['id']]);
+if ($previous = $lastOrder->fetch()) {
+    $values['phone']   = (string) $previous['phone'];
+    $values['address'] = (string) $previous['address'];
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
 
@@ -63,8 +74,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$page_title = 'Checkout';
+$page_title = 'Checkout — Fialka';
 $extra_css  = 'builder.css';
+
+// The calendar only offers dates the server accepts (today to 30 days ahead).
+$minDate = (new DateTime('today'))->format('Y-m-d');
+$maxDate = (new DateTime('today'))->modify('+30 days')->format('Y-m-d');
+
+/** Red error under a field, linked to it for screen readers. */
+function checkout_error(array $errors, string $field): string
+{
+    if (!isset($errors[$field])) {
+        return '';
+    }
+    return '<span class="field-error" id="' . e($field) . '-error" role="alert">' . e($errors[$field]) . '</span>';
+}
+
+/** aria attributes for a field that has an error. */
+function checkout_aria(array $errors, string $field): string
+{
+    return isset($errors[$field]) ? ' aria-invalid="true" aria-describedby="' . e($field) . '-error"' : '';
+}
+
 require __DIR__ . '/../includes/header.php';
 ?>
 <section class="container checkout">
@@ -80,66 +111,76 @@ require __DIR__ . '/../includes/header.php';
     <p class="flash flash-error" role="alert"><?= e($errors['form']) ?></p>
   <?php endif; ?>
 
-  <h2>Your order</h2>
-  <div class="table-scroll">
-    <table class="cart-table">
-      <thead>
-        <tr><th>Item</th><th>Price</th><th>Quantity</th><th>Subtotal</th></tr>
-      </thead>
-      <tbody>
+  <div class="checkout-layout">
+
+    <!-- Left: delivery details -->
+    <form method="post" action="<?= e(url('pages/checkout.php')) ?>" class="checkout-form" id="checkout-form">
+      <?= csrf_field() ?>
+
+      <h2>Delivery details</h2>
+
+      <div class="form-row">
+        <label for="customer_name">Your name</label>
+        <input type="text" id="customer_name" name="customer_name" maxlength="100" autocomplete="name"
+               value="<?= e($values['customer_name']) ?>" required<?= checkout_aria($errors, 'customer_name') ?>>
+        <?= checkout_error($errors, 'customer_name') ?>
+      </div>
+
+      <div class="form-row">
+        <label for="phone">Phone</label>
+        <input type="tel" id="phone" name="phone" maxlength="30" autocomplete="tel"
+               value="<?= e($values['phone']) ?>" placeholder="+996 555 123 456" required<?= checkout_aria($errors, 'phone') ?>>
+        <?= checkout_error($errors, 'phone') ?>
+      </div>
+
+      <div class="form-row">
+        <label for="address">Delivery address</label>
+        <input type="text" id="address" name="address" maxlength="255" autocomplete="street-address"
+               value="<?= e($values['address']) ?>" placeholder="Street, house, apartment" required<?= checkout_aria($errors, 'address') ?>>
+        <?= checkout_error($errors, 'address') ?>
+      </div>
+
+      <div class="form-row">
+        <label for="delivery_date">Delivery date</label>
+        <input type="date" id="delivery_date" name="delivery_date"
+               min="<?= e($minDate) ?>" max="<?= e($maxDate) ?>"
+               value="<?= e($values['delivery_date']) ?>" required<?= checkout_aria($errors, 'delivery_date') ?>>
+        <small class="field-hint">From today up to 30 days ahead.</small>
+        <?= checkout_error($errors, 'delivery_date') ?>
+      </div>
+
+      <div class="form-row">
+        <label for="note">Note <span class="field-optional">(optional)</span></label>
+        <textarea id="note" name="note" rows="3" maxlength="500"
+                  placeholder="For example: a card with a message, or call before delivery"<?= checkout_aria($errors, 'note') ?>><?= e($values['note']) ?></textarea>
+        <?= checkout_error($errors, 'note') ?>
+      </div>
+    </form>
+
+    <!-- Right: what is being ordered and the button to place it -->
+    <aside class="checkout-summary" aria-label="Your order">
+      <h2>Your order</h2>
+
+      <ul class="checkout-lines">
         <?php foreach ($lines as $line): ?>
-          <tr>
-            <td><?= e($line['name']) ?></td>
-            <td><?= e(format_price($line['price'])) ?></td>
-            <td><?= (int) $line['qty'] ?></td>
-            <td><?= e(format_price($line['subtotal'])) ?></td>
-          </tr>
+          <li>
+            <span><?= (int) $line['qty'] ?> × <?= e($line['name']) ?></span>
+            <span><?= e(format_price($line['subtotal'])) ?></span>
+          </li>
         <?php endforeach; ?>
-      </tbody>
-    </table>
+      </ul>
+
+      <p class="cart-total checkout-total">
+        <span>Total</span>
+        <strong><?= e(format_price($total)) ?></strong>
+      </p>
+
+      <p><span class="payment-note">Payment: cash on delivery</span></p>
+
+      <button type="submit" form="checkout-form" class="btn btn-primary btn-large checkout-submit">Place order</button>
+      <a href="<?= e(url('pages/cart.php')) ?>" class="checkout-back">← Back to cart</a>
+    </aside>
+
   </div>
-  <p class="cart-total">Total: <strong><?= e(format_price($total)) ?></strong></p>
-
-  <p><span class="payment-note">Payment: cash on delivery</span></p>
-
-  <h2>Delivery details</h2>
-  <form method="post" action="<?= e(url('pages/checkout.php')) ?>">
-    <?= csrf_field() ?>
-
-    <p>
-      <label for="customer_name">Your name</label><br>
-      <input type="text" id="customer_name" name="customer_name" maxlength="100" value="<?= e($values['customer_name']) ?>" required>
-      <?php if (isset($errors['customer_name'])): ?><br><span role="alert"><?= e($errors['customer_name']) ?></span><?php endif; ?>
-    </p>
-
-    <p>
-      <label for="phone">Phone</label><br>
-      <input type="text" id="phone" name="phone" maxlength="30" value="<?= e($values['phone']) ?>" placeholder="+996 555 123 456" required>
-      <?php if (isset($errors['phone'])): ?><br><span role="alert"><?= e($errors['phone']) ?></span><?php endif; ?>
-    </p>
-
-    <p>
-      <label for="address">Delivery address</label><br>
-      <input type="text" id="address" name="address" maxlength="255" value="<?= e($values['address']) ?>" placeholder="Street, house, apartment" required>
-      <?php if (isset($errors['address'])): ?><br><span role="alert"><?= e($errors['address']) ?></span><?php endif; ?>
-    </p>
-
-    <p>
-      <label for="delivery_date">Delivery date (within 30 days)</label><br>
-      <input type="date" id="delivery_date" name="delivery_date" value="<?= e($values['delivery_date']) ?>" required>
-      <?php if (isset($errors['delivery_date'])): ?><br><span role="alert"><?= e($errors['delivery_date']) ?></span><?php endif; ?>
-    </p>
-
-    <p>
-      <label for="note">Note (optional)</label><br>
-      <textarea id="note" name="note" rows="3" maxlength="500"><?= e($values['note']) ?></textarea>
-      <?php if (isset($errors['note'])): ?><br><span role="alert"><?= e($errors['note']) ?></span><?php endif; ?>
-    </p>
-
-    <div class="actions">
-      <a href="<?= e(url('pages/cart.php')) ?>" class="btn">← Back to cart</a>
-      <button type="submit" class="btn btn-primary btn-large">Place order</button>
-    </div>
-  </form>
 </section>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
