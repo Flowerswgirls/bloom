@@ -22,15 +22,20 @@ if (!is_logged_in()) {
     redirect('index.php');
 }
 
-$page_title = 'Log out';
+$page_title = 'Log out — Fialka';
+$extra_css = 'auth.css';
 require __DIR__ . '/../includes/header.php';
 ?>
-<section class="container auth-page">
+<section class="auth-page">
     <h1>Log out</h1>
-    <p>Do you want to log out of your Bloom account?</p>
-    <form method="post" action="<?= e(url('pages/logout.php')) ?>">
-        <?= csrf_field() ?>
-        <button type="submit" class="btn">Log out</button>
-    </form>
+    <p class="auth-intro">Do you want to log out of your Fialka account?</p>
+
+    <div class="auth-actions">
+        <form method="post" action="<?= e(url('pages/logout.php')) ?>">
+            <?= csrf_field() ?>
+            <button type="submit" class="btn btn-primary">Yes, log out</button>
+        </form>
+        <a class="btn btn-secondary" href="<?= e(url('index.php')) ?>">Stay logged in</a>
+    </div>
 </section>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

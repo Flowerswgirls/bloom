@@ -14,17 +14,19 @@ $message = (isset($message) && is_string($message) && $message !== '')
     ? $message
     : 'You do not have permission to open this page.';
 
-$page_title = 'Access denied';
+$page_title = 'Access denied — Fialka';
+$extra_css = 'auth.css';
 require __DIR__ . '/../includes/header.php';
 ?>
-<section class="container error-page">
+<section class="error-page">
+    <p class="error-code" aria-hidden="true">403</p>
     <h1>Access denied</h1>
     <p><?= e($message) ?></p>
-    <p>
-        <a class="btn" href="<?= e(url('index.php')) ?>">Back to the home page</a>
+    <div class="auth-actions">
+        <a class="btn btn-primary" href="<?= e(url('index.php')) ?>">Back to the home page</a>
         <?php if (!function_exists('is_logged_in') || !is_logged_in()): ?>
-            <a href="<?= e(url('pages/login.php')) ?>">Log in</a>
+            <a class="btn btn-secondary" href="<?= e(url('pages/login.php')) ?>">Log in</a>
         <?php endif; ?>
-    </p>
+    </div>
 </section>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

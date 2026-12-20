@@ -48,11 +48,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $errors[] = 'Incorrect email or password.';
 }
 
-$page_title = 'Log in';
+$page_title = 'Log in — Fialka';
+$extra_css = 'auth.css';
 require __DIR__ . '/../includes/header.php';
 ?>
-<section class="container auth-page">
+<section class="auth-page">
     <h1>Log in</h1>
+    <p class="auth-intro">Welcome back! Log in to order bouquets and see your orders.</p>
 
     <?php if ($errors): ?>
         <div class="form-errors" role="alert">
@@ -71,7 +73,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="form-row">
             <label for="email">Email</label>
             <input type="email" id="email" name="email" value="<?= e($email) ?>"
-                   maxlength="254" autocomplete="email" required>
+                   maxlength="254" autocomplete="email" placeholder="you@example.com" required>
         </div>
 
         <div class="form-row">
@@ -83,9 +85,8 @@ require __DIR__ . '/../includes/header.php';
         <button type="submit" class="btn btn-primary">Log in</button>
     </form>
 
-    <p>New to Bloom?</p>
-    <form method="get" action="<?= e(url('pages/register.php')) ?>" class="auth-form">
-        <button type="submit" class="btn btn-primary">Register</button>
-    </form>
+    <p class="auth-switch">
+        New to Fialka? <a href="<?= e(url('pages/register.php')) ?>">Create an account</a>
+    </p>
 </section>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

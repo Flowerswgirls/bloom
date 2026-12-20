@@ -64,11 +64,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$page_title = 'Create an account';
+$page_title = 'Create an account — Fialka';
+$extra_css = 'auth.css';
 require __DIR__ . '/../includes/header.php';
 ?>
-<section class="container auth-page">
+<section class="auth-page">
     <h1>Create an account</h1>
+    <p class="auth-intro">Save your own bouquets, order faster and track your orders.</p>
 
     <?php if ($errors): ?>
         <div class="form-errors" role="alert">
@@ -93,14 +95,15 @@ require __DIR__ . '/../includes/header.php';
         <div class="form-row">
             <label for="email">Email</label>
             <input type="email" id="email" name="email" value="<?= e($email) ?>"
-                   maxlength="254" autocomplete="email" required>
+                   maxlength="254" autocomplete="email" placeholder="you@example.com" required>
         </div>
 
         <div class="form-row">
             <label for="password">Password</label>
             <input type="password" id="password" name="password"
-                   minlength="8" maxlength="72" autocomplete="new-password" required>
-            <small>At least 8 characters, with a letter and a number.</small>
+                   minlength="8" maxlength="72" autocomplete="new-password"
+                   aria-describedby="password-hint" required>
+            <small id="password-hint" class="form-hint">At least 8 characters, with a letter and a number.</small>
         </div>
 
         <div class="form-row">
@@ -109,9 +112,11 @@ require __DIR__ . '/../includes/header.php';
                    minlength="8" maxlength="72" autocomplete="new-password" required>
         </div>
 
-        <button type="submit" class="btn">Create account</button>
+        <button type="submit" class="btn btn-primary">Create account</button>
     </form>
 
-    <p>Already have an account? <a href="<?= e(url('pages/login.php')) ?>">Log in</a></p>
+    <p class="auth-switch">
+        Already have an account? <a href="<?= e(url('pages/login.php')) ?>">Log in</a>
+    </p>
 </section>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
