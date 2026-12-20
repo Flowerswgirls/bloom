@@ -23,6 +23,28 @@ $loggedInUser = current_user();
 $userId = $loggedInUser['id'];
 
 // --------------------------------------------------
+// 0. Cancel an order (POST + CSRF). Only the customer's own orders,
+//    and only while they are still pending (not yet confirmed by the shop).
+// --------------------------------------------------
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
+    require __DIR__ . '/_order_cancel.php';
+
+    $cancelId = validate_int(post_str('cancel_order_id'), 1);
+
+    if ($cancelId !== null && cancel_order($cancelId, $userId, ['pending'])) {
+        set_flash('success', 'Order #' . $cancelId . ' was cancelled.');
+    } else {
+        // Wrong id, someone else's order, or already confirmed: same message,
+        // so nobody can find out which order numbers exist.
+        set_flash('error', 'This order can no longer be cancelled. Please contact us.');
+    }
+
+    redirect('pages/orders.php');
+}
+
+// --------------------------------------------------
 // 1. Load the customer's orders from the database.
 // --------------------------------------------------
 
@@ -72,7 +94,10 @@ $totalOrders = count($orders);
 $totalSpent = 0;
 
 foreach ($orders as $order) {
-    $totalSpent += (float) $order['total'];
+    // Cancelled orders were not paid, so they don't count.
+    if ($order['status'] !== 'cancelled') {
+        $totalSpent += (float) $order['total'];
+    }
 }
 
 // --------------------------------------------------
@@ -177,6 +202,17 @@ require __DIR__ . '/_account_nav.php';
                     </tbody>
                 </table>
 
+            <?php endif; ?>
+
+            <?php if ($order['status'] === 'pending'): ?>
+                <!-- Pending orders can still be cancelled by the customer. -->
+                <form method="post" action="<?= e(url('pages/orders.php')) ?>" class="order-card-actions"
+                      onsubmit="return confirm('Cancel this order? This cannot be undone.');">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="cancel_order_id" value="<?= (int) $order['id'] ?>">
+                    <span>Changed your mind? You can cancel until the shop confirms the order.</span>
+                    <button type="submit" class="btn btn-link-danger">Cancel order</button>
+                </form>
             <?php endif; ?>
 
         </article>

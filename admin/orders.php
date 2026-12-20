@@ -55,14 +55,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect(admin_orders_path($return_filter, $return_search));
     }
 
+    // Cancelling returns the bouquets to stock (same function as My orders).
+    if ($new_status === 'cancelled') {
+        require __DIR__ . '/../pages/_order_cancel.php';
+
+        if (cancel_order($order_id, null, ['pending', 'confirmed', 'delivered'])) {
+            set_flash('success', 'Order #' . $order_id . ' was cancelled and its bouquets are back in stock.');
+        } else {
+            set_flash('info', 'No changes were made to this order.');
+        }
+
+        redirect(admin_orders_path($return_filter, $return_search));
+    }
+
+    // A cancelled order stays cancelled: its bouquets are already back in
+    // stock and may have been sold again.
     $stmt = $pdo->prepare(
-        'UPDATE orders SET status = :status WHERE id = :id'
+        "UPDATE orders SET status = :status WHERE id = :id AND status <> 'cancelled'"
     );
 
     $stmt->execute([
         'status' => $new_status,
         'id' => $order_id
     ]);
+
+    $current = $pdo->prepare('SELECT status FROM orders WHERE id = ?');
+    $current->execute([$order_id]);
+    if ($current->fetchColumn() === 'cancelled') {
+        set_flash('error', 'Order #' . $order_id . ' is cancelled and cannot be reopened. Ask the customer to order again.');
+        redirect(admin_orders_path($return_filter, $return_search));
+    }
 
     if ($stmt->rowCount() > 0) {
         set_flash('success', 'Order #' . $order_id . ' is now ' . ucfirst($new_status) . '.');
@@ -300,31 +322,66 @@ require __DIR__ . '/_nav.php';
 
             <?php endif; ?>
 
-            <!-- Update order status (POST + CSRF; allowed values checked on the server) -->
-            <form method="POST" action="<?= e(url('admin/orders.php')) ?>" class="admin-order-form">
+            <?php
+            // The usual next step for this order, offered as one button.
+            $nextStep = [
+                'pending'   => ['confirmed', 'Confirm order'],
+                'confirmed' => ['delivered', 'Mark as delivered'],
+            ][$order['status']] ?? null;
+            ?>
 
-                <?= csrf_field() ?>
+            <?php if ($order['status'] === 'cancelled'): ?>
 
-                <input type="hidden" name="order_id" value="<?= (int) $order['id'] ?>">
-                <input type="hidden" name="filter" value="<?= e($filter) ?>">
-                <input type="hidden" name="q" value="<?= e($search) ?>">
+                <p class="admin-order-form admin-order-closed">
+                    Cancelled. Its bouquets are back in stock, so it can't be reopened.
+                </p>
 
-                <label for="status-<?= (int) $order['id'] ?>">Change status:</label>
+            <?php else: ?>
 
-                <select name="status" id="status-<?= (int) $order['id'] ?>" required>
-                    <?php foreach ($allowed_statuses as $status): ?>
-                        <option
-                            value="<?= e($status) ?>"
-                            <?= $order['status'] === $status ? 'selected' : '' ?>
-                        >
-                            <?= e(ucfirst($status)) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
+                <div class="admin-order-form">
 
-                <button type="submit" class="btn btn-primary">Update</button>
+                    <?php if ($nextStep !== null): ?>
+                        <!-- Quick button: the next step in one click (POST + CSRF). -->
+                        <form method="POST" action="<?= e(url('admin/orders.php')) ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="order_id" value="<?= (int) $order['id'] ?>">
+                            <input type="hidden" name="filter" value="<?= e($filter) ?>">
+                            <input type="hidden" name="q" value="<?= e($search) ?>">
+                            <input type="hidden" name="status" value="<?= e($nextStep[0]) ?>">
+                            <button type="submit" class="btn btn-primary">✓ <?= e($nextStep[1]) ?></button>
+                        </form>
+                    <?php endif; ?>
 
-            </form>
+                    <!-- Any other status (POST + CSRF; allowed values checked on the server) -->
+                    <form method="POST" action="<?= e(url('admin/orders.php')) ?>" class="admin-order-status"
+                          onsubmit="return this.status.value !== 'cancelled' || confirm('Cancel this order? Its bouquets go back to stock and it cannot be reopened.');">
+
+                        <?= csrf_field() ?>
+
+                        <input type="hidden" name="order_id" value="<?= (int) $order['id'] ?>">
+                        <input type="hidden" name="filter" value="<?= e($filter) ?>">
+                        <input type="hidden" name="q" value="<?= e($search) ?>">
+
+                        <label for="status-<?= (int) $order['id'] ?>">or set status:</label>
+
+                        <select name="status" id="status-<?= (int) $order['id'] ?>" required>
+                            <?php foreach ($allowed_statuses as $status): ?>
+                                <option
+                                    value="<?= e($status) ?>"
+                                    <?= $order['status'] === $status ? 'selected' : '' ?>
+                                >
+                                    <?= e(ucfirst($status)) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+
+                        <button type="submit" class="btn btn-secondary">Update</button>
+
+                    </form>
+
+                </div>
+
+            <?php endif; ?>
 
         </article>
 
