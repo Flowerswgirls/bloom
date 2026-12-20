@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $messageQuery = $pdo->query(
     'SELECT id, name, email, message, is_read, created_at
      FROM messages
-     ORDER BY created_at DESC, id DESC'
+     ORDER BY is_read ASC, created_at DESC, id DESC'
 );
 
 $messages = $messageQuery->fetchAll();
@@ -100,10 +100,12 @@ require_once __DIR__ . '/../includes/header.php';
 require __DIR__ . '/_nav.php';
 ?>
 
-<section>
-    <h1>Customer Messages</h1>
-    <p>View and manage messages submitted through the contact form.</p>
-</section>
+<div class="admin-page-head">
+    <div>
+        <h1>Messages</h1>
+        <p>Questions sent through the Contact form. Unread ones are shown first in pink.</p>
+    </div>
+</div>
 
 <!-- Message summary statistics (same cards as the dashboard) -->
 <div class="admin-stats">
@@ -126,101 +128,68 @@ require __DIR__ . '/_nav.php';
 </div>
 
 <!-- Customer message list -->
-<section>
-    <h2>Inbox</h2>
+<?php if (empty($messages)): ?>
 
-    <?php if (empty($messages)): ?>
+    <p class="empty-note">No customer messages yet.</p>
 
-        <div class="card">
-            <p>No customer messages yet.</p>
-        </div>
+<?php else: ?>
 
-    <?php else: ?>
+    <div class="admin-messages">
+    <?php foreach ($messages as $customerMessage): ?>
 
-        <?php foreach ($messages as $customerMessage): ?>
+        <?php
+        $messageId = (int) $customerMessage['id'];
+        $isRead = (int) $customerMessage['is_read'] === 1;
+        ?>
 
-            <?php
-            $messageId = (int) $customerMessage['id'];
-            $isRead = (int) $customerMessage['is_read'] === 1;
-            ?>
+        <article class="admin-message <?= $isRead ? '' : 'is-unread' ?>">
 
-            <article class="card">
-
-                <h3><?= e($customerMessage['name']) ?></h3>
-
-                <p>
-                    <strong>Email:</strong>
-                    <a href="mailto:<?= e($customerMessage['email']) ?>">
-                        <?= e($customerMessage['email']) ?>
-                    </a>
-                </p>
-
-                <p>
-                    <strong>Date:</strong>
-                    <?= e($customerMessage['created_at']) ?>
-                </p>
-
-                <p>
-                    <strong>Status:</strong>
-                    <?= $isRead ? 'Read' : 'Unread' ?>
-                </p>
-
+            <header class="admin-message-head">
                 <div>
-                    <strong>Message:</strong>
-                    <p><?= nl2br(e($customerMessage['message'])) ?></p>
+                    <h3><?= e($customerMessage['name']) ?></h3>
+                    <a href="mailto:<?= e($customerMessage['email']) ?>"><?= e($customerMessage['email']) ?></a>
                 </div>
 
-                <div>
+                <div class="admin-message-meta">
+                    <span class="admin-status <?= $isRead ? '' : 'is-pending' ?>"><?= $isRead ? 'Read' : 'New' ?></span>
+                    <time datetime="<?= e($customerMessage['created_at']) ?>">
+                        <?= e(date('d M Y, H:i', strtotime($customerMessage['created_at']))) ?>
+                    </time>
+                </div>
+            </header>
 
-                    <?php if (!$isRead): ?>
+            <p class="admin-message-text"><?= nl2br(e($customerMessage['message'])) ?></p>
 
-                        <!-- Mark this message as read. -->
-                        <form
-                            method="POST"
-                            action="<?= e(url('admin/messages.php')) ?>"
-                        >
-                            <?= csrf_field() ?>
+            <div class="admin-row-actions">
 
-                            <input
-                                type="hidden"
-                                name="mark_read_id"
-                                value="<?= $messageId ?>"
-                            >
+                <a class="btn btn-primary btn-small"
+                   href="mailto:<?= e($customerMessage['email']) ?>?subject=<?= rawurlencode('Re: your message to Fialka') ?>">Reply by email</a>
 
-                            <button type="submit" class="btn btn-primary">
-                                Mark as Read
-                            </button>
-                        </form>
-
-                    <?php endif; ?>
-
-                    <!-- Delete this message. -->
-                    <form
-                        method="POST"
-                        action="<?= e(url('admin/messages.php')) ?>"
-                        onsubmit="return confirm('Are you sure you want to delete this message?');"
-                    >
+                <?php if (!$isRead): ?>
+                    <!-- Mark this message as read. -->
+                    <form method="POST" action="<?= e(url('admin/messages.php')) ?>">
                         <?= csrf_field() ?>
-
-                        <input
-                            type="hidden"
-                            name="delete_message_id"
-                            value="<?= $messageId ?>"
-                        >
-
-                        <button type="submit" class="btn">
-                            Delete Message
-                        </button>
+                        <input type="hidden" name="mark_read_id" value="<?= $messageId ?>">
+                        <button type="submit" class="btn btn-secondary btn-small">Mark as read</button>
                     </form>
+                <?php endif; ?>
 
-                </div>
+                <!-- Delete this message. -->
+                <form method="POST" action="<?= e(url('admin/messages.php')) ?>"
+                      onsubmit="return confirm('Delete this message? This cannot be undone.');">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="delete_message_id" value="<?= $messageId ?>">
+                    <button type="submit" class="btn btn-danger btn-small">Delete</button>
+                </form>
 
-            </article>
+            </div>
 
-        <?php endforeach; ?>
+        </article>
 
-    <?php endif; ?>
-</section>
+    <?php endforeach; ?>
+    </div>
+
+<?php endif; ?>
 
 <?php
 // Load the shared footer.

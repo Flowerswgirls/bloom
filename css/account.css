@@ -262,3 +262,179 @@
     padding-right: 14px;
   }
 }
+
+/* ==================================================
+   Polish: shared look for buttons, forms and cards
+   ================================================== */
+
+/* Shop font on every button (browsers use their own font otherwise). */
+.account-main .btn,
+.account-main button,
+.contact-page .btn {
+  font-family: var(--font-sans);
+}
+
+.account-main > h1:first-child + p,
+.account-head p {
+  margin-top: 0;
+  color: var(--text-muted);
+}
+
+/* Buttons only as wide as their text inside account forms. */
+.account-main .auth-form .btn {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.account-main .card h2 {
+  margin: 0 0 1rem;
+  font-size: 1.2rem;
+}
+
+/* Profile: two cards side by side. */
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+/* Contact page */
+.contact-page h1 {
+  margin-top: 0;
+}
+
+.contact-page h1 + p {
+  color: var(--text-muted);
+}
+
+.contact-page .auth-form .btn {
+  margin-top: 4px;
+}
+
+/* Page head with an action on the right. */
+.account-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 20px;
+}
+
+.account-head h1 {
+  margin: 0 0 4px;
+}
+
+.empty-note p {
+  margin-top: 0;
+}
+
+/* Saved bouquets */
+.bouquet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.25rem;
+}
+
+.bouquet-card {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.bouquet-card-head h2 {
+  margin: 0 0 2px;
+  font-size: 1.15rem;
+}
+
+.bouquet-card-date {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.bouquet-stems {
+  list-style: none;
+  margin: 14px 0;
+  padding: 0;
+  font-size: 0.92rem;
+}
+
+.bouquet-stems li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+.bouquet-stems li > span:last-child {
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.bouquet-stem-color {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-blush);
+  font-size: 0.78rem;
+}
+
+.bouquet-card-empty {
+  color: var(--text-muted);
+}
+
+.bouquet-card-foot {
+  margin-top: auto;
+}
+
+.bouquet-card-price {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 12px;
+}
+
+.bouquet-card-price span {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.bouquet-card-price strong {
+  color: var(--brand-primary);
+  font-size: 1.15rem;
+}
+
+.bouquet-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bouquet-card-actions form {
+  margin: 0;
+}
+
+.btn-link-danger {
+  background: none;
+  border: 0;
+  padding: 0.6rem 0.25rem;
+  color: #b42318;
+  font-weight: 500;
+}
+
+.btn-link-danger:hover {
+  text-decoration: underline;
+}
+
+/* Same size for white and pink buttons. */
+.account-main .btn-secondary {
+  font-size: 0.9rem;
+  font-weight: 600;
+}

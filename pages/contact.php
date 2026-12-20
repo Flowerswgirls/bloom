@@ -59,12 +59,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Load the shared website header.
 $page_title = 'Contact Us — Fialka';
+$extra_css = 'account.css';
 require __DIR__ . '/../includes/header.php';
 ?>
 
-<section class="auth-page">
+<section class="auth-page contact-page">
 
-    <h1>Contact Us</h1>
+    <h1>Contact us</h1>
 
     <p>
         Have a question or need help?
@@ -91,7 +92,7 @@ require __DIR__ . '/../includes/header.php';
         <?= csrf_field() ?>
 
         <div class="form-row">
-            <label for="name">Your Name</label>
+            <label for="name">Your name</label>
 
             <input
                 type="text"
@@ -104,7 +105,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="form-row">
-            <label for="email">Email Address</label>
+            <label for="email">Email address</label>
 
             <input
                 type="email"
@@ -117,7 +118,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="form-row">
-            <label for="message">Your Message</label>
+            <label for="message">Your message</label>
 
             <textarea
                 id="message"
@@ -129,7 +130,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <button type="submit" class="btn btn-primary">
-            Send Message
+            Send message
         </button>
 
     </form>
