@@ -31,7 +31,7 @@ function nav_item(string $path, string $label, string $current): string
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
  <title><?= e(isset($page_title) ? $page_title . ' — Fialka' : 'Fialka — Fresh Bouquets') ?></title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌸</text></svg>">
+ <link rel="icon" type="image/png" href="<?= e(url('images/uploads/favicon.png')) ?>">
   <link rel="stylesheet" href="<?= e(url('css/style.css?v=4')) ?>">
   <?php if (!empty($extra_css)): ?>
     <link rel="stylesheet" href="<?= e(url('css/' . ltrim($extra_css, '/'))) ?>">
@@ -41,8 +41,10 @@ function nav_item(string $path, string $label, string $current): string
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="container nav-bar">
-      <a href="<?= e(url('index.php')) ?>" class="brand-logo">Fialka</a>
-
+      <a href="<?= e(url('index.php')) ?>" class="brand-logo">
+    <img src="<?= e(url('images/uploads/favicon.png')) ?>" alt="" class="brand-logo__img">
+    Fialka
+</a>
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation">
         ☰
       </button>
