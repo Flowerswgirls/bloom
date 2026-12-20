@@ -30,7 +30,7 @@ function show_500(string $debugDetail = ''): void
     }
     echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        . '<title>Something went wrong | Bloom</title></head>'
+        . '<title>Something went wrong | Fialka</title></head>'
         . '<body style="font-family:system-ui,sans-serif;max-width:36rem;margin:4rem auto;padding:0 1rem;text-align:center;">'
         . '<h1>Something went wrong</h1>'
         . '<p>Sorry, we could not complete your request. Please try again in a moment.</p>'

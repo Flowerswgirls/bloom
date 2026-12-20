@@ -27,6 +27,7 @@ if (!empty($_SESSION['cart']) && is_array($_SESSION['cart'])) {
   <?php endif; ?>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="container nav-bar">
       <a href="<?= e(url('index.php')) ?>" class="brand-logo">Fialka</a>
@@ -37,21 +38,31 @@ if (!empty($_SESSION['cart']) && is_array($_SESSION['cart'])) {
 
       <nav aria-label="Main navigation">
         <ul class="nav-links" id="primary-nav">
-          <li><a href="<?= e(url('index.php')) ?>">Home</a></li>
+         
           <li><a href="<?= e(url('pages/catalog.php')) ?>">Catalog</a></li>
-          <li><a href="<?= e(url('pages/builder.php')) ?>">Builder</a></li>
-          <li><a href="<?= e(url('pages/cart.php')) ?>">Cart (<?= (int)$cart_count ?>)</a></li>
-          <li><a href="<?= e(url('pages/contact.php')) ?>">Contact</a></li>
 
-          <?php if (is_logged_in()): ?>
-            <li><a href="<?= e(url('pages/orders.php')) ?>">My Orders</a></li>
-            <li><a href="<?= e(url('pages/saved_bouquets.php')) ?>">Saved Bouquets</a></li>
-            <li><a href="<?= e(url('pages/account.php')) ?>">Account</a></li>
-            <?php if (is_admin()): ?>
-              <li><a href="<?= e(url('admin/products.php')) ?>">Admin</a></li>
-            <?php endif; ?>
+           <?php if (!is_admin()): ?>
+            <li><a href="<?= e(url('pages/builder.php')) ?>">Build a bouquet</a></li>
+          <?php endif; ?>
+
+          <?php if (!is_admin()): ?>
+            <li><a href="<?= e(url('pages/contact.php')) ?>">Contact</a></li>
+          <?php endif; ?>
+
+          <?php if (is_logged_in() && is_admin()): ?>
+            <!-- Admin: Catalog · Contact · Admin · Logout -->
+            <li><a href="<?= e(url('admin/index.php')) ?>">Admin</a></li>
             <li><a href="<?= e(url('pages/logout.php')) ?>">Logout</a></li>
+
+          <?php elseif (is_logged_in()): ?>
+            <!-- Customer: Catalog · Build a bouquet · Contact · Cart · My account · Logout -->
+            <li><a href="<?= e(url('pages/cart.php')) ?>">Cart (<?= (int)$cart_count ?>)</a></li>
+            <li><a href="<?= e(url('pages/account.php')) ?>">My account</a></li> 
+            <li><a href="<?= e(url('pages/logout.php')) ?>">Logout</a></li> 
           <?php else: ?>
+
+             <!-- Guest: Catalog · Build a bouquet · Contact · Cart · Login · Register -->
+            <li><a href="<?= e(url('pages/cart.php')) ?>">Cart (<?= (int)$cart_count ?>)</a></li>
             <li><a href="<?= e(url('pages/login.php')) ?>">Login</a></li>
             <li><a href="<?= e(url('pages/register.php')) ?>">Register</a></li>
           <?php endif; ?>
@@ -60,6 +71,6 @@ if (!empty($_SESSION['cart']) && is_array($_SESSION['cart'])) {
     </div>
   </header>
 
-  <main>
+  <main  id="main-content">
     <div class="container">
       <div class="flash-area"><?php show_flash(); ?></div>

@@ -18,9 +18,11 @@ $where  = [];
 $params = [];
 
 if ($q !== '') {
+    // Escape LIKE wildcards so that a search for "%" or "_" matches the literal character
+    $like     = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
     $where[]  = '(p.name LIKE ? OR p.description LIKE ?)';
-    $params[] = "%$q%";
-    $params[] = "%$q%";
+    $params[] = $like;
+    $params[] = $like;
 }
 
 if ($category !== null) {
@@ -125,7 +127,7 @@ require __DIR__ . '/../includes/header.php';
                         </a>
                     </h2>
                     <p class="product-card__price">
-                        <?= e(number_format((float) $p['price'], 0, '.', ' ')) ?> som
+                        <?= e(number_format((float) $p['price'], 0)) ?> сом
                     </p>
                 </div>
             </article>
