@@ -20,7 +20,7 @@ $stmt = db()->prepare('SELECT item_name, unit_price, quantity FROM order_items W
 $stmt->execute([$orderId]);
 $items = $stmt->fetchAll();
 
-$page_title = 'Order confirmed';
+$page_title = 'Thank you for your order — Fialka';
 $extra_css  = 'builder.css';
 require __DIR__ . '/../includes/header.php';
 ?>
@@ -31,9 +31,10 @@ require __DIR__ . '/../includes/header.php';
     <li class="steps-item is-current">3. Confirmation</li>
   </ol>
 
-  <h1>Thank you! Your order is confirmed</h1>
-  <p>Order number: <strong>#<?= (int) $order['id'] ?></strong> (status: <?= e($order['status']) ?>)</p>
-  <p>Delivery on <?= e($order['delivery_date']) ?> to <?= e($order['address']) ?>.</p>
+  <h1>Thank you! We received your order</h1>
+  <p>Order number: <strong>#<?= (int) $order['id'] ?></strong> · status: <strong><?= e(ucfirst($order['status'])) ?></strong>.
+     We'll confirm it soon. You can follow it in <a href="<?= e(url('pages/orders.php')) ?>">My orders</a>.</p>
+  <p>Delivery on <strong><?= e(date('j F Y', strtotime($order['delivery_date']))) ?></strong> to <?= e($order['address']) ?>.</p>
   <p><span class="payment-note">Payment: cash on delivery</span></p>
 
   <div class="table-scroll">

@@ -13,6 +13,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $action = post_str('action');
     $name   = post_str('name');
+    // No name typed: use a friendly default instead of a silent browser error.
+    if ($name === '') {
+        $name = 'My bouquet';
+    }
     $stems  = (isset($_POST['stems']) && is_array($_POST['stems'])) ? $_POST['stems'] : [];
 
     try {
@@ -23,12 +27,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $bouquetId = create_custom_bouquet((int) current_user()['id'], $name, $stems);
 
         if ($action === 'add_to_cart') {
-            $_SESSION['cart']['custom'][$bouquetId] = 1;
+            // The same bouquet again adds one more (at most 50).
+            $_SESSION['cart']['custom'][$bouquetId] = min(50, (int) ($_SESSION['cart']['custom'][$bouquetId] ?? 0) + 1);
             set_flash('success', 'Your bouquet was added to the cart.');
             redirect('pages/cart.php');
         }
 
-        set_flash('success', 'Your bouquet was saved.');
+        set_flash('success', 'Your bouquet "' . $name . '" was saved. Find it in My account → Saved bouquets.');
         redirect('pages/builder.php');
     } catch (RuntimeException $ex) {
         set_flash('error', $ex->getMessage());
@@ -36,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$page_title = 'Bouquet builder';
+$page_title = 'Build a bouquet — Fialka';
 $extra_css  = 'builder.css';
 require __DIR__ . '/../includes/header.php';
 
@@ -49,6 +54,14 @@ $types = [
 
 $stmt = db()->query('SELECT id, name, type, color, palette, price, stock FROM flowers WHERE stock > 0 ORDER BY name');
 $grouped = [];
+
+// Colour names from the database mapped to colours for the small dots.
+// Only these fixed values ever reach the style attribute.
+$colourDots = [
+    'red' => '#d62839', 'pink' => '#f28cb1', 'white' => '#ffffff', 'yellow' => '#f6d02f',
+    'orange' => '#f28c28', 'purple' => '#8e44ad', 'blue' => '#4a7bd0', 'green' => '#4f9d5a',
+    'brown' => '#8b5a2b', 'beige' => '#e8d8bf', 'clear' => '#eef3f6', 'black' => '#222222',
+];
 foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
     $grouped[$row['type']][] = $row;
 }
@@ -85,7 +98,11 @@ foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
           <ul class="stem-list">
             <?php foreach ($grouped[$typeKey] as $f): ?>
               <li class="stem" data-palette="<?= e($f['palette']) ?>">
-                <span class="stem-name"><?= e($f['name']) ?> (<?= e($f['color']) ?>)</span>
+                <span class="stem-name">
+                  <span class="stem-dot" style="background: <?= $colourDots[$f['color']] ?? '#cccccc' ?>" title="<?= e($f['color']) ?>"></span>
+                  <?= e($f['name']) ?>
+                  <span class="visually-hidden">(<?= e($f['color']) ?>)</span>
+                </span>
                 <span class="stem-price"><?= e(format_price($f['price'])) ?></span>
                 <label for="stem-<?= (int) $f['id'] ?>" class="visually-hidden">Quantity of <?= e($f['name']) ?></label>
                 <input type="number"
@@ -94,7 +111,8 @@ foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
                        min="0"
                        max="<?= min(50, (int) $f['stock']) ?>"
                        value="0"
-                       data-price="<?= number_format((float) $f['price'], 2, '.', '') ?>">
+                       data-price="<?= number_format((float) $f['price'], 2, '.', '') ?>"
+                       data-name="<?= e($f['name']) ?>">
               </li>
             <?php endforeach; ?>
           </ul>
@@ -106,9 +124,11 @@ foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
       <h2>Your bouquet</h2>
       <p>
         <label for="bouquet-name">Bouquet name</label>
-        <input type="text" id="bouquet-name" name="name" maxlength="100" required>
+        <input type="text" id="bouquet-name" name="name" maxlength="100" placeholder="My bouquet">
       </p>
       <p class="builder-count"><span id="builder-count">0</span> stems selected</p>
+      <!-- Filled by builder.js: the chosen stems, each with a remove button. -->
+      <ul class="builder-picked" id="builder-picked" aria-live="polite"></ul>
       <p class="builder-total">Total: <strong id="builder-total">0.00 сом</strong></p>
       <?php if (!is_logged_in()): ?>
         <p class="builder-note">Please <a href="<?= e(url('pages/login.php?next=pages/builder.php')) ?>">log in</a> to save or order your bouquet.</p>
@@ -117,6 +137,7 @@ foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
         <button type="submit" name="action" value="add_to_cart" class="btn btn-primary btn-large">Add to cart</button>
         <button type="submit" name="action" value="save" class="btn">Save bouquet</button>
       </div>
+      <p class="builder-hint">Bouquets you order or save are kept in <strong>Saved bouquets</strong>, so you can order them again.</p>
     </aside>
   </form>
 </section>

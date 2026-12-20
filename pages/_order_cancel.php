@@ -61,6 +61,21 @@ function cancel_order(int $orderId, ?int $userId, array $allowedStatuses): bool
              SET p.stock = p.stock + returned.qty'
         )->execute([$orderId]);
 
+        // Custom bouquets took stems out of stock at checkout: put them back
+        // (stems per bouquet x number of bouquets). If the customer deleted
+        // the saved bouquet since, its stems can't be known any more.
+        $pdo->prepare(
+            'UPDATE flowers f
+             JOIN (
+                 SELECT i.flower_id, SUM(i.quantity * oi.quantity) AS qty
+                 FROM order_items oi
+                 JOIN custom_bouquet_items i ON i.custom_bouquet_id = oi.custom_bouquet_id
+                 WHERE oi.order_id = ?
+                 GROUP BY i.flower_id
+             ) returned ON returned.flower_id = f.id
+             SET f.stock = f.stock + returned.qty'
+        )->execute([$orderId]);
+
         $pdo->commit();
         return true;
     } catch (Throwable $e) {

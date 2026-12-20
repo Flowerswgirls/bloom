@@ -75,7 +75,7 @@ foreach (array_keys($_SESSION['cart']['custom']) as $cid) {
     }
 }
 
-$page_title = 'Cart';
+$page_title = 'Your cart — Fialka';
 $extra_css  = 'builder.css';
 require __DIR__ . '/../includes/header.php';
 ?>
@@ -108,18 +108,31 @@ require __DIR__ . '/../includes/header.php';
             <?php $rowId = $item['type'] . '-' . (int) $item['id']; ?>
             <tr>
               <td>
-                <?= e($item['name']) ?>
-                <?php if ($item['type'] === 'custom'): ?><small>(your custom bouquet)</small><?php endif; ?>
+                <div class="cart-item">
+                  <?php if ($item['image'] !== null): ?>
+                    <img src="<?= e(url('images/' . $item['image'])) ?>" alt="" class="cart-thumb" loading="lazy">
+                  <?php else: ?>
+                    <span class="cart-thumb cart-thumb-custom" aria-hidden="true">✿</span>
+                  <?php endif; ?>
+                  <span>
+                    <?= e($item['name']) ?>
+                    <?php if ($item['type'] === 'custom'): ?><small>Your custom bouquet</small><?php endif; ?>
+                  </span>
+                </div>
               </td>
               <td><?= e(format_price($item['price'])) ?></td>
               <td>
-                <form method="post" action="<?= e(url('pages/cart.php')) ?>">
+                <!-- − and + send the new quantity right away (same buttons as the builder). -->
+                <form method="post" action="<?= e(url('pages/cart.php')) ?>" class="qty cart-qty">
                   <?= csrf_field() ?>
                   <input type="hidden" name="type" value="<?= e($item['type']) ?>">
                   <input type="hidden" name="id" value="<?= (int) $item['id'] ?>">
-                  <label for="qty-<?= e($rowId) ?>" class="visually-hidden">Quantity of <?= e($item['name']) ?></label>
-                  <input type="number" id="qty-<?= e($rowId) ?>" name="qty" min="1" max="50" value="<?= (int) $item['qty'] ?>">
-                  <button type="submit" name="action" value="update" class="btn btn-small">Update</button>
+                  <input type="hidden" name="action" value="update">
+                  <button type="submit" name="qty" value="<?= (int) $item['qty'] - 1 ?>"
+                          aria-label="One less <?= e($item['name']) ?>" <?= (int) $item['qty'] <= 1 ? 'disabled' : '' ?>>−</button>
+                  <span class="cart-qty-value" aria-label="Quantity"><?= (int) $item['qty'] ?></span>
+                  <button type="submit" name="qty" value="<?= (int) $item['qty'] + 1 ?>"
+                          aria-label="One more <?= e($item['name']) ?>" <?= (int) $item['qty'] >= 50 ? 'disabled' : '' ?>>+</button>
                 </form>
               </td>
               <td><?= e(format_price($item['subtotal'])) ?></td>
@@ -139,7 +152,8 @@ require __DIR__ . '/../includes/header.php';
 
     <p class="cart-total">Total: <strong><?= e(format_price($total)) ?></strong></p>
 
-    <form method="post" action="<?= e(url('pages/cart.php')) ?>">
+    <form method="post" action="<?= e(url('pages/cart.php')) ?>"
+          onsubmit="return confirm('Remove everything from your cart?');">
       <?= csrf_field() ?>
       <button type="submit" name="action" value="clear" class="btn btn-small btn-danger">Clear cart</button>
     </form>
