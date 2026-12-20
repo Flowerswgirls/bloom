@@ -7,29 +7,41 @@
   white-space: nowrap;
 }
 
-/* ---------- Buttons ---------- */
+/* ---------- Buttons ----------
+   Same pill buttons as the rest of the shop (style.css): same shape,
+   colours from the shared variables. Here a plain .btn is the white
+   outlined button (like .btn-secondary elsewhere). */
 .btn {
   display: inline-block;
-  padding: 10px 18px;
-  border: 2px solid #b5295a;
-  border-radius: 8px;
-  background: #fff;
-  color: #b5295a;
-  font: inherit;
+  padding: 0.6rem 1.25rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.2;
   text-decoration: none;
   text-align: center;
   cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
 }
-.btn:hover { background: #fbe9f0; }
-.btn:focus-visible { outline: 3px solid #f2b6cd; outline-offset: 2px; }
-.btn-primary { background: #b5295a; color: #fff; }
-.btn-primary:hover { background: #8f1f46; border-color: #8f1f46; }
-.btn-danger { border-color: #b3261e; color: #b3261e; }
-.btn-danger:hover { background: #fdeceb; }
-.btn-small { padding: 6px 12px; font-size: 0.9rem; }
-.btn-large { padding: 14px 28px; font-size: 1.1rem; }
+.btn:hover { background: #fdf3f6; border-color: var(--brand-primary); }
+.btn:focus-visible { outline: 3px solid var(--bg-blush); outline-offset: 2px; }
+.btn-primary {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: #fff;
+}
+.btn-primary:hover {
+  background: var(--brand-primary-hover);
+  border-color: var(--brand-primary-hover);
+}
+.btn-danger { border-color: #fecdca; color: #b42318; }
+.btn-danger:hover { background: #fef3f2; border-color: #b42318; }
+.btn-small { padding: 6px 14px; font-size: 0.85rem; }
+.btn-large { padding: 0.8rem 1.75rem; font-size: 1rem; }
 
 .actions {
   display: flex;
@@ -52,14 +64,14 @@
 .steps-item {
   flex: 1 1 120px;
   padding: 10px 14px;
-  border-radius: 8px;
-  background: #eee;
+  border-radius: var(--radius-pill);
+  background: #f1ebe8;
   color: #666;
   text-align: center;
   font-weight: 600;
 }
 .steps-item.is-done { background: #e3f3e6; color: #1d6b32; }
-.steps-item.is-current { background: #b5295a; color: #fff; }
+.steps-item.is-current { background: var(--brand-primary); color: #fff; }
 
 /* ---------- Builder ---------- */
 .builder-layout {
@@ -79,12 +91,12 @@
   padding: 8px 16px;
   border-radius: 999px;
   background: #fff;
-  border: 2px solid #b5295a;
-  color: #b5295a;
+  border: 2px solid var(--brand-primary);
+  color: var(--brand-primary);
   font-weight: 600;
   text-decoration: none;
 }
-.type-tabs a:hover { background: #b5295a; color: #fff; }
+.type-tabs a:hover { background: var(--brand-primary); color: #fff; }
 
 .builder-stems h2 { scroll-margin-top: 16px; }
 
@@ -96,7 +108,7 @@
   align-items: center;
   padding: 10px 12px;
   border-bottom: 1px solid #eee;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 .stem.is-selected { background: #fdf1f6; }
 .stem-name { font-weight: 600; }
@@ -105,10 +117,10 @@
 .qty button {
   width: 34px;
   height: 34px;
-  border: 2px solid #b5295a;
+  border: 2px solid var(--brand-primary);
   border-radius: 50%;
   background: #fff;
-  color: #b5295a;
+  color: var(--brand-primary);
   font-size: 1.2rem;
   line-height: 1;
   cursor: pointer;
@@ -121,14 +133,14 @@
   top: 16px;
   padding: 20px;
   background: #fff;
-  border: 1px solid #eee;
-  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
 }
 .builder-summary input[type="text"] {
   width: 100%;
   padding: 10px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
   font: inherit;
   box-sizing: border-box;
 }
@@ -138,7 +150,7 @@
 .builder-total,
 .cart-total { font-size: 1.2rem; }
 .builder-total strong,
-.cart-total strong { font-size: 1.5rem; color: #b5295a; }
+.cart-total strong { font-size: 1.5rem; color: var(--brand-primary); }
 
 /* ---------- Cart, checkout, confirmation ---------- */
 .table-scroll { overflow-x: auto; }
@@ -156,8 +168,8 @@
   width: 100%;
   max-width: 520px;
   padding: 10px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
   font: inherit;
   box-sizing: border-box;
 }
@@ -165,7 +177,7 @@
 .payment-note {
   display: inline-block;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: #e3f3e6;
   color: #1d6b32;
 }
@@ -213,12 +225,12 @@
   border: 0;
   border-radius: 50%;
   background: #f6e3ea;
-  color: #b5295a;
+  color: var(--brand-primary);
   font-size: 1rem;
   line-height: 1;
   cursor: pointer;
 }
-.builder-remove:hover { background: #b5295a; color: #fff; }
+.builder-remove:hover { background: var(--brand-primary); color: #fff; }
 .builder-hint {
   margin: 14px 0 0;
   color: #777;
@@ -248,7 +260,7 @@
   align-items: center;
   justify-content: center;
   background: #fbe9f0;
-  color: #b5295a;
+  color: var(--brand-primary);
   font-size: 1.5rem;
 }
 .cart-qty { margin: 0; }
@@ -273,8 +285,8 @@
 .checkout-summary {
   padding: 20px;
   background: #fff;
-  border: 1px solid #eee;
-  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
 }
 .checkout-form h2,
 .checkout-summary h2 { margin-top: 0; }
@@ -283,15 +295,15 @@
 .checkout-form textarea {
   width: 100%;
   padding: 10px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
   font: inherit;
   box-sizing: border-box;
 }
 .checkout-form input:focus,
 .checkout-form textarea:focus {
   outline: 2px solid #f2b6cd;
-  border-color: #b5295a;
+  border-color: var(--brand-primary);
 }
 .checkout-form [aria-invalid="true"] { border-color: #b3261e; background: #fef6f5; }
 .field-error { color: #b3261e; font-size: 0.88rem; }
@@ -325,7 +337,7 @@
   display: block;
   margin-top: 12px;
   text-align: center;
-  color: #b5295a;
+  color: var(--brand-primary);
 }
 
 @media (max-width: 768px) {
