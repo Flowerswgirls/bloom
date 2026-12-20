@@ -8,12 +8,26 @@
  */
 
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/auth.php';
 
 // Store form errors and previously entered values.
 $errors = [];
 $name = '';
 $email = '';
 $message = '';
+
+// Logged-in customers don't have to type their name and email again:
+// fill them in from their account (they can still change them).
+if (is_logged_in()) {
+    $accountStmt = db()->prepare('SELECT name, email FROM users WHERE id = ?');
+    $accountStmt->execute([(int) $_SESSION['user_id']]);
+    $account = $accountStmt->fetch();
+
+    if ($account) {
+        $name = (string) $account['name'];
+        $email = (string) $account['email'];
+    }
+}
 
 // Process the form after submission.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

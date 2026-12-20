@@ -30,11 +30,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_product_id']))
     }
 
     try {
+        // Remember the photo, so an uploaded one can be removed too.
+        $imageStmt = $pdo->prepare('SELECT image FROM products WHERE id = ?');
+        $imageStmt->execute([$productId]);
+        $image = (string) $imageStmt->fetchColumn();
+
         // The prepared statement prevents SQL injection.
         $delete = $pdo->prepare('DELETE FROM products WHERE id = ?');
         $delete->execute([$productId]);
 
         if ($delete->rowCount() > 0) {
+            // Only photos uploaded through the admin (images/uploads/) are
+            // deleted; the shop's own photos stay.
+            if (str_starts_with($image, 'uploads/') && is_file(__DIR__ . '/../images/' . $image)) {
+                unlink(__DIR__ . '/../images/' . $image);
+            }
+
             set_flash('success', 'Product deleted successfully.');
         } else {
             set_flash('error', 'Product not found.');

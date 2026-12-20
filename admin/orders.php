@@ -22,10 +22,17 @@ $allowed_statuses = [
     'cancelled'
 ];
 
-/** Address of this page, keeping a valid status filter. */
-function admin_orders_path(string $filter): string
+/** Address of this page, keeping a valid status filter and the search text. */
+function admin_orders_path(string $filter, string $search = ''): string
 {
-    return 'admin/orders.php' . ($filter !== '' ? '?status=' . urlencode($filter) : '');
+    $query = [];
+    if ($filter !== '') {
+        $query['status'] = $filter;
+    }
+    if ($search !== '') {
+        $query['q'] = $search;
+    }
+    return 'admin/orders.php' . ($query ? '?' . http_build_query($query) : '');
 }
 
 // Handle order status updates.
@@ -40,11 +47,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!in_array($return_filter, $allowed_statuses, true)) {
         $return_filter = '';
     }
+    $return_search = mb_substr(post_str('q'), 0, 80);
 
     // Allowed values are checked on the server, not only in the <select>.
     if ($order_id === null || !in_array($new_status, $allowed_statuses, true)) {
         set_flash('error', 'Invalid order or status.');
-        redirect(admin_orders_path($return_filter));
+        redirect(admin_orders_path($return_filter, $return_search));
     }
 
     $stmt = $pdo->prepare(
@@ -63,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         set_flash('info', 'No changes were made to this order.');
     }
 
-    redirect(admin_orders_path($return_filter));
+    redirect(admin_orders_path($return_filter, $return_search));
 }
 
 // Status filter from the URL. Anything unknown means "all orders".
@@ -82,22 +90,45 @@ foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
 }
 $total_orders = array_sum($counts);
 
-// Get the orders to show, newest first.
+// Search text from the URL (?q=...): an order number ("12" or "#12"),
+// or part of the customer's name or phone number (7+ digits).
+$search = mb_substr(get_str('q'), 0, 80);
+
+// Build the WHERE part from the status filter and the search.
+// Values always go in as ? parameters, never into the SQL text.
+$where = [];
+$params = [];
+
 if ($filter !== '') {
-    $stmt = $pdo->prepare(
-        'SELECT *
-         FROM orders
-         WHERE status = ?
-         ORDER BY created_at DESC, id DESC'
-    );
-    $stmt->execute([$filter]);
-} else {
-    $stmt = $pdo->query(
-        'SELECT *
-         FROM orders
-         ORDER BY created_at DESC, id DESC'
-    );
+    $where[] = 'status = ?';
+    $params[] = $filter;
 }
+
+if ($search !== '') {
+    $like = '%' . addcslashes($search, '%_\\') . '%';
+    $orderNumber = ltrim($search, '#');
+
+    if (ctype_digit($orderNumber) && strlen($orderNumber) <= 6) {
+        // A short number ("3", "#3") is an order number.
+        $where[] = 'id = ?';
+        $params[] = (int) $orderNumber;
+    } else {
+        // Anything else: part of the name or the phone number.
+        // Spaces are ignored in phone numbers: "555123" finds "+996 555 123 456".
+        $where[] = '(customer_name LIKE ? OR REPLACE(phone, \' \', \'\') LIKE ?)';
+        $params[] = $like;
+        $params[] = '%' . addcslashes(str_replace(' ', '', $search), '%_\\') . '%';
+    }
+}
+
+// Get the orders to show, newest first.
+$stmt = $pdo->prepare(
+    'SELECT *
+     FROM orders'
+    . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . '
+     ORDER BY created_at DESC, id DESC'
+);
+$stmt->execute($params);
 
 $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -128,14 +159,18 @@ require __DIR__ . '/../includes/header.php';
 require __DIR__ . '/_nav.php';
 ?>
 
-<h1>Manage Orders</h1>
-<p>View customer orders and manage their statuses.</p>
+<div class="admin-page-head">
+    <div>
+        <h1>Orders</h1>
+        <p>View customer orders and manage their statuses.</p>
+    </div>
+</div>
 
 <!-- Status cards: same style as the dashboard. Each card is a filter (GET ?status=...). -->
 <nav class="admin-stats admin-stats-filter" aria-label="Filter orders by status">
 
     <a class="admin-stat <?= $filter === '' ? 'is-selected' : '' ?>"
-       href="<?= e(url('admin/orders.php')) ?>"
+       href="<?= e(url(admin_orders_path('', $search))) ?>"
        <?= $filter === '' ? 'aria-current="page"' : '' ?>>
         <span class="admin-stat-value"><?= (int) $total_orders ?></span>
         <span class="admin-stat-label">All orders</span>
@@ -145,7 +180,7 @@ require __DIR__ . '/_nav.php';
         <a class="admin-stat
                   <?= $filter === $status ? 'is-selected' : '' ?>
                   <?= $status === 'pending' && $counts[$status] > 0 ? 'is-attention' : '' ?>"
-           href="<?= e(url('admin/orders.php?status=' . $status)) ?>"
+           href="<?= e(url(admin_orders_path($status, $search))) ?>"
            <?= $filter === $status ? 'aria-current="page"' : '' ?>>
             <span class="admin-stat-value"><?= (int) $counts[$status] ?></span>
             <span class="admin-stat-label"><?= e(ucfirst($status)) ?></span>
@@ -154,19 +189,41 @@ require __DIR__ . '/_nav.php';
 
 </nav>
 
+<!-- Search by order number, customer name or phone (GET, keeps the status filter). -->
+<form class="admin-search" method="GET" action="<?= e(url('admin/orders.php')) ?>" role="search">
+    <?php if ($filter !== ''): ?>
+        <input type="hidden" name="status" value="<?= e($filter) ?>">
+    <?php endif; ?>
+
+    <label for="order-search" class="visually-hidden">Search orders</label>
+    <input type="search" id="order-search" name="q" value="<?= e($search) ?>" maxlength="80"
+           placeholder="Order number, customer name or phone">
+
+    <button type="submit" class="btn btn-primary">Search</button>
+    <?php if ($search !== ''): ?>
+        <a class="btn btn-secondary" href="<?= e(url(admin_orders_path($filter))) ?>">Clear</a>
+    <?php endif; ?>
+</form>
+
 <h2>
     <?= $filter !== '' ? e(ucfirst($filter)) . ' orders' : 'All customer orders' ?>
+    <?php if ($search !== ''): ?>
+        <span class="admin-search-note">matching “<?= e($search) ?>” (<?= count($orders) ?>)</span>
+    <?php endif; ?>
 </h2>
 
 <?php if (empty($orders)): ?>
 
-    <div class="card">
-        <p>
-            <?= $filter !== ''
-                ? 'There are no ' . e($filter) . ' orders.'
-                : 'No orders have been placed yet.' ?>
-        </p>
-    </div>
+    <p class="empty-note">
+        <?php if ($search !== ''): ?>
+            No orders match “<?= e($search) ?>”.
+            <a href="<?= e(url(admin_orders_path($filter))) ?>">Show all</a>
+        <?php elseif ($filter !== ''): ?>
+            There are no <?= e($filter) ?> orders.
+        <?php else: ?>
+            No orders have been placed yet.
+        <?php endif; ?>
+    </p>
 
 <?php else: ?>
 
@@ -250,6 +307,7 @@ require __DIR__ . '/_nav.php';
 
                 <input type="hidden" name="order_id" value="<?= (int) $order['id'] ?>">
                 <input type="hidden" name="filter" value="<?= e($filter) ?>">
+                <input type="hidden" name="q" value="<?= e($search) ?>">
 
                 <label for="status-<?= (int) $order['id'] ?>">Change status:</label>
 

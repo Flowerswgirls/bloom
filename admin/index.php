@@ -42,6 +42,21 @@ $revenue = (float) $pdo->query(
     "SELECT COALESCE(SUM(total), 0) FROM orders WHERE status <> 'cancelled'"
 )->fetchColumn();
 
+// Today: orders placed today (and their total, without cancelled ones),
+// and bouquets that must be delivered today.
+$today = $pdo->query(
+    "SELECT
+        COUNT(*) AS orders_today,
+        COALESCE(SUM(CASE WHEN status <> 'cancelled' THEN total ELSE 0 END), 0) AS sales_today
+     FROM orders
+     WHERE DATE(created_at) = CURDATE()"
+)->fetch(PDO::FETCH_ASSOC);
+
+$deliveriesToday = (int) $pdo->query(
+    "SELECT COUNT(*) FROM orders
+     WHERE delivery_date = CURDATE() AND status IN ('pending', 'confirmed')"
+)->fetchColumn();
+
 // --------------------------------------------------
 // Latest orders and products that need restocking
 // --------------------------------------------------
@@ -70,6 +85,20 @@ require __DIR__ . '/_nav.php';
 
 <h1>Dashboard</h1>
 <p>What needs your attention today.</p>
+
+<!-- Today at a glance -->
+<p class="admin-today">
+    <strong>Today, <?= e(date('j M')) ?>:</strong>
+    <span><?= (int) $today['orders_today'] ?> new <?= (int) $today['orders_today'] === 1 ? 'order' : 'orders' ?></span>
+    <span><?= e(format_price((float) $today['sales_today'])) ?> in sales</span>
+    <span>
+        <?php if ($deliveriesToday > 0): ?>
+            <a href="<?= e(url('admin/orders.php')) ?>"><?= $deliveriesToday ?> to deliver today</a>
+        <?php else: ?>
+            nothing to deliver today
+        <?php endif; ?>
+    </span>
+</p>
 
 <!-- Overview cards: each one opens the page where it can be handled. -->
 <div class="admin-stats">
