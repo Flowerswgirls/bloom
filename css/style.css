@@ -103,17 +103,26 @@ main {
   border-radius: var(--radius-pill);
   font-size: 0.9rem;
   font-weight: 600;
-  border: 1px solid transparent;
+   border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-main);
   cursor: pointer;
+}
+.btn:hover {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
 }
 
 .btn-primary {
   background: var(--brand-primary);
+   border-color: var(--brand-primary);
   color: #ffffff;
 }
 
 .btn-primary:hover {
   background: var(--brand-primary-hover);
+    border-color: var(--brand-primary-hover);
+  color: #ffffff;
 }
 
 .card {
@@ -236,6 +245,18 @@ main {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
+}
+.product-card__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top; /* keeps the flowers from getting cropped */
+    display: block;
+    transition: transform 0.3s ease;
+}
+
+.product-card:hover .product-card__img {
+    transform: scale(1.04);
 }
 
 /* Mobile Navigation */
@@ -629,6 +650,11 @@ main {
     cursor: not-allowed;
     border: none;
 }
+.btn-disabled:hover,
+.btn:disabled:hover {
+    background: #d0c7ca;
+    color: #555;
+}
 
 /*  Responsive (Mobile check) */
 @media (max-width: 768px) {
@@ -677,7 +703,7 @@ main {
 }
 
 .btn-secondary:hover {
-    background: var(--bg-blush, #fdf3f6);
+    background: var(--bg-blush, #f8e1e8);
     border-color: var(--brand-primary, #b02a5b);
 }
 
@@ -764,4 +790,20 @@ main {
     flex-direction: column;
     align-items: flex-start;
   }
+}
+/* Plain buttons without a class (cart, checkout, builder) */
+button:not([class]) {
+  padding: 0.55rem 1.15rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:not([class]):hover {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
 }
