@@ -3,7 +3,17 @@
 
   <footer class="site-footer">
     <div class="container">
-      Fialka — Handcrafted bouquets &amp; custom floral arrangements.
+   <div class="site-footer__inner">
+        <a href="<?= e(url('index.php')) ?>" class="site-footer__brand">Fialka</a>
+        <ul class="site-footer__links">
+          <li><a href="<?= e(url('pages/catalog.php')) ?>">Catalog</a></li>
+          <?php if (!is_admin()): ?>
+            <li><a href="<?= e(url('pages/builder.php')) ?>">Build a bouquet</a></li>
+            <li><a href="<?= e(url('pages/contact.php')) ?>">Contact</a></li>
+          <?php endif; ?>
+        </ul>
+      </div>
+      <p class="site-footer__copy">Handcrafted bouquets &amp; custom floral arrangements.</p>
     </div>
   </footer>
 
