@@ -734,3 +734,55 @@ a.admin-stat:hover {
 .admin-main .form-errors {
   margin-bottom: 16px;
 }
+
+/* Admin orders: quick next-step button + status dropdown in one row. */
+.admin-order-form form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.admin-order-status label {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.admin-order-status select {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font: inherit;
+}
+
+.admin-order-closed {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* Product form: Featured checkbox. */
+.admin-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.admin-check input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--brand-primary);
+}
+
+.admin-check small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}

@@ -35,7 +35,8 @@ $product = [
     'price' => '',
     'stock' => '',
     'description' => '',
-    'image' => 'placeholder.jpg'
+    'image' => 'placeholder.jpg',
+    'is_featured' => 0
 ];
 
 // --------------------------------------------------
@@ -44,7 +45,7 @@ $product = [
 
 if ($isEditing) {
     $statement = $pdo->prepare(
-        'SELECT id, name, category_id, price, stock, description, image
+        'SELECT id, name, category_id, price, stock, description, image, is_featured
          FROM products
          WHERE id = ?
          LIMIT 1'
@@ -88,6 +89,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $product['price'] = post_str('price');
     $product['stock'] = post_str('stock');
     $product['description'] = post_str('description');
+    // A checkbox is only sent when ticked.
+    $product['is_featured'] = isset($_POST['is_featured']) ? 1 : 0;
 
     // Validate product name.
     if (!validate_required($product['name'])) {
@@ -197,7 +200,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                          price = ?,
                          stock = ?,
                          description = ?,
-                         image = ?
+                         image = ?,
+                         is_featured = ?
                      WHERE id = ?'
                 );
 
@@ -208,6 +212,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stock,
                     trim($product['description']),
                     $imageName,
+                    $product['is_featured'],
                     $productId
                 ]);
 
@@ -228,8 +233,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Without a photo the product keeps placeholder.jpg.
                 $insert = $pdo->prepare(
                     'INSERT INTO products
-                        (name, category_id, price, stock, description, image)
-                     VALUES (?, ?, ?, ?, ?, ?)'
+                        (name, category_id, price, stock, description, image, is_featured)
+                     VALUES (?, ?, ?, ?, ?, ?, ?)'
                 );
 
                 $insert->execute([
@@ -238,7 +243,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $price,
                     $stock,
                     trim($product['description']),
-                    $imageName
+                    $imageName,
+                    $product['is_featured']
                 ]);
 
                 set_flash('success', 'Product created successfully.');
@@ -421,6 +427,16 @@ require __DIR__ . '/_nav.php';
                 placeholder="Describe the flowers and arrangement..."
             ><?= e($product['description']) ?></textarea>
         </div>
+
+        <!-- Featured products are shown on the home page. -->
+        <label class="admin-check">
+            <input type="checkbox" name="is_featured" value="1"
+                <?= (int) $product['is_featured'] === 1 ? 'checked' : '' ?>>
+            <span>
+                <strong>Featured</strong>
+                <small>Show this bouquet in “Featured Bouquets” on the home page (the newest 4 in stock are shown).</small>
+            </span>
+        </label>
 
         <!-- Form actions -->
         <div class="admin-form-actions">
