@@ -21,7 +21,7 @@ if (!$product) {
     exit;
 }
 
-$page_title = $product['name'] . ' — Fialka';
+$page_title = $product['name'];
 require __DIR__ . '/../includes/header.php';
 ?>
 

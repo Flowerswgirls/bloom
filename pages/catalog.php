@@ -42,7 +42,7 @@ $products = $stmt->fetchAll();
 
 $categories = db()->query('SELECT id, name FROM categories ORDER BY name')->fetchAll();
 
-$page_title = 'Catalog — Fialka';
+$page_title = 'Catalog';
 require __DIR__ . '/../includes/header.php';
 ?>
 
