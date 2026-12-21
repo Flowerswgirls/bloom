@@ -786,3 +786,58 @@ a.admin-stat:hover {
   color: var(--text-muted);
   font-size: 0.82rem;
 }
+
+/* Stems: small number field next to its Save button. */
+.admin-stem-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+}
+
+.admin-stem-form input[type="number"] {
+  width: 90px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+/* Same column widths in every group, so the tables line up. */
+.admin-stems {
+  table-layout: fixed;
+}
+
+.admin-stems td {
+  vertical-align: middle;
+}
+
+/* Phones: each stem becomes a small card. */
+@media (max-width: 600px) {
+  .admin-stems thead {
+    display: none;
+  }
+
+  .admin-stems,
+  .admin-stems tbody {
+    display: block;
+  }
+
+  .admin-stems tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .admin-stems td {
+    padding: 0;
+    border: 0;
+  }
+
+  .admin-stems td:last-child {
+    grid-column: 1 / -1;
+  }
+}

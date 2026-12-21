@@ -452,3 +452,49 @@
   color: var(--text-muted);
   font-size: 0.88rem;
 }
+
+/* My orders: progress (Pending, Confirmed, Delivered). */
+.order-progress {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 16px 0;
+  border-top: 1px solid var(--border-subtle);
+  list-style: none;
+}
+
+.order-progress li {
+  flex: 1;
+  padding-top: 6px;
+  border-top: 4px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.order-progress li.is-done {
+  border-top-color: var(--brand-primary);
+  color: var(--text-main);
+}
+
+.order-progress li[aria-current="step"] {
+  font-weight: 700;
+}
+
+/* My orders: delivery details. */
+.order-delivery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+  padding: 14px 16px;
+}
+
+.order-delivery dt {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.order-delivery dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

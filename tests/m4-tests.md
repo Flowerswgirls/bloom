@@ -44,7 +44,15 @@ Checks marked *(DB)* were confirmed in the database afterwards. Test data was de
 | M4-T37 | Delete product | Send the same delete again | "Product not found." | "Product not found." | Pass | Aruuke | 2026-12-21 |
 | M4-T38 | CSRF | Send an admin delete with a wrong `csrf_token` | 403, nothing deleted | 403, product still there | Pass | Aruuke | 2026-12-21 |
 | M4-T39 | Phone width | Open all admin pages, Account and Contact at 375 px | No sideways scrolling; product rows become cards | Page width 356 px on a 371 px screen for all 7 pages; products shown as cards | Pass | Aruuke | 2026-12-21 |
+| M4-T40 | Stems access | Open `admin/stems.php` logged out, then as a customer | Login page; then 403 | Redirected to login; 403 for the customer | Pass | Aruuke | 2026-12-21 |
+| M4-T41 | Stems | Add `50` to Peony (60 in stock) | 110 in stock | "Peony: added 50, now 110 in stock." | Pass | Aruuke | 2026-12-21 |
+| M4-T42 | Stems | Remove more than there is (`-111` from 110) | Refused, stock unchanged | "The new stock must be between 0 and 10000." | Pass | Aruuke | 2026-12-21 |
+| M4-T43 | Stems | Enter `0`, `abc`, `10001` | Refused | "Enter a whole number..." for all three | Pass | Aruuke | 2026-12-21 |
+| M4-T44 | Stems (tampering) | Send `flower_id=999`; send a wrong `csrf_token` | "Stem not found."; 403 | Both as expected | Pass | Aruuke | 2026-12-21 |
+| M4-T45 | Low stock | Set Peony to 0 and Purple Orchid to 10, open the filters and the dashboard | Orchid under Low, Peony under Out, both under "Stock to check" | As expected; stock put back afterwards *(DB)* | Pass | Aruuke | 2026-12-21 |
+| M4-T46 | My orders | Open orders with status pending, confirmed, delivered, cancelled | Delivery date, address, recipient and note shown; progress line matches the status, none for cancelled | As expected | Pass | Aruuke | 2026-12-21 |
+| M4-T47 | Phone width | Stems, Dashboard, Products and My orders at 375 px | No sideways scrolling | Page not wider than the screen on all 4 pages | Pass | Aruuke | 2026-12-21 |
 
-**Result: 39 of 39 passed.**
+**Result: 47 of 47 passed.**
 
-Screenshots: `docs/screenshots/m4-01-admin-dashboard.jpg` to `m4-10-contact.jpg`.
+Screenshots: `docs/screenshots/m4-01-admin-dashboard.jpg` to `m4-11-admin-stems.jpg`.

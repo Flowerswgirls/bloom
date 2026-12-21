@@ -1,7 +1,7 @@
 <?php
 /**
  * Admin layout, part 1: opens the admin area and shows the sidebar
- * (Dashboard | Products | Orders | Messages).
+ * (Dashboard | Products | Stems | Orders | Messages).
  * Owner: Aruuke (M4).
  *
  * Every admin page includes this right after the shared header, and
@@ -30,6 +30,7 @@ $adminNavCurrent = basename($_SERVER['SCRIPT_NAME'] ?? '');
 $adminNavLinks = [
     ['Dashboard', 'admin/index.php',    ['index.php'],                     0,                ''],
     ['Products',  'admin/products.php', ['products.php', 'product_form.php'], 0,             ''],
+    ['Stems',     'admin/stems.php',    ['stems.php'],                     0,                ''],
     ['Orders',    'admin/orders.php',   ['orders.php'],                    $adminNavPending, 'New (pending) orders'],
     ['Messages',  'admin/messages.php', ['messages.php'],                  $adminNavUnread,  'Unread messages'],
 ];
