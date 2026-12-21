@@ -136,3 +136,44 @@ Fields: `action` (`save` or `add_to_cart`), `name`, `stems[flower_id] = quantity
 
 Show every price with `format_price($amount)` from `includes/orders.php` (it prints `45.00 сом`). Do not type a currency symbol by hand.
 
+
+
+## M4 - Aruuke: account, contact, admin
+
+### Layout pieces
+
+| File | Use |
+|------|-----|
+| `pages/_account_nav.php` / `pages/_account_nav_end.php` | "My account" side menu (Profile, My orders, Saved bouquets). Include the first right after `header.php` and the second right before `footer.php`. It calls `require_login()` itself |
+| `admin/_nav.php` / `admin/_nav_end.php` | Admin sidebar with badges (new orders, unread messages). Same pattern; it calls `require_admin()` itself |
+
+Opened directly in the browser, these files return 404.
+
+### Cancelling an order (`pages/_order_cancel.php`)
+
+```php
+require_once __DIR__ . '/_order_cancel.php';
+
+cancel_order(int $orderId, ?int $userId, array $allowedStatuses): bool
+// Customer: cancel_order($id, (int) current_user()['id'], ['pending'])
+// Admin:    cancel_order($id, null, ['pending', 'confirmed', 'delivered'])
+```
+
+- Runs in one transaction and locks the order (`SELECT ... FOR UPDATE`), so stock is returned only once.
+- Sets `orders.status` to `cancelled`, returns bouquets to `products.stock` and the stems of custom bouquets to `flowers.stock` (the reverse of `create_order()`).
+- Returns `false` if the order does not exist, belongs to another user or has a status not in the list. Show one general message for all three.
+- A cancelled order is never reopened.
+
+### Order statuses
+
+`pending` → `confirmed` → `delivered`, or `cancelled` from any of them (customers only from `pending`). Admin changes go through `admin/orders.php` (POST: `order_id`, `status`, `csrf_token`; optional `filter` and `q` to come back to the same list).
+
+### Messages (`pages/contact.php` → `messages` table)
+
+Fields: `name` (2-80), `email` (valid), `message` (10-5000), `is_read` (0/1), `created_at`. Admin actions are POST: `mark_read_id` or `delete_message_id`, plus `show` (`unread` / `read` / empty) to stay on the same view.
+
+### Products (admin)
+
+- `admin/product_form.php` (new) and `?id=N` (edit). Fields: `name`, `category_id`, `price`, `stock`, `description`, `is_featured` (checkbox), `image` (file).
+- Photos: JPG, PNG or WebP, at most 2 MB, checked by content. Saved as `images/uploads/<random>.<ext>`; `products.image` then holds `uploads/<random>.<ext>`. The folder is in `.gitignore`.
+- Delete: POST `delete_product_id` to `admin/products.php`. Old orders keep the item (`order_items.product_id` becomes NULL; name and price stay).
