@@ -31,6 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'update' && isset($_SESSION['cart']['custom'][$id])) {
             $_SESSION['cart']['custom'][$id] = $qty;
             set_flash('success', 'Cart updated.');
+            $addedId = $id;
         } else {
             set_flash('error', 'Custom bouquets are added from the builder.');
         }

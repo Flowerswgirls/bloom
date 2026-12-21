@@ -452,72 +452,39 @@ main {
 }
 
 /* Product Grid & Cards  */
-.product-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: 1.5rem;
-}
-
+/* 1. Make the image frame a clean full-bleed area that fills the card width */
 .product-card {
-    display: flex;
-    flex-direction: column;
-    background: #fff;
-    border: 1px solid var(--border-subtle, #e5d8dc);
-    border-radius: 12px;
-    overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* rounds the top corners of the photo automatically */
 }
 
 .product-card__media {
-    position: relative;
-    display: block;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    overflow: hidden;
-    background: #f5e0e6;
+  aspect-ratio: 4 / 3; /* or 1 / 1 for square frames */
+  width: 100%;
+  overflow: hidden;
+  padding: 0; /* removes the white border/gap around the photos */
+  background: #faf6f8;
 }
 
 .product-card__img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;       /* fills the box evenly without stretching */
+  object-position: center; /* keeps the bouquet centered */
+  display: block;
 }
 
+/* 2. Keep prices aligned on the exact same line across all cards */
 .product-card__body {
-    padding: 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    flex: 1;
-}
-
-.product-card__category {
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--text-muted, #6f6669);
-}
-
-.product-card__title {
-    font-size: 1.05rem;
-    margin: 0;
-}
-
-.product-card__title a {
-    color: inherit;
-    text-decoration: none;
-}
-
-.product-card__title a:hover {
-    text-decoration: underline;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
 .product-card__price {
-    margin-top: auto;
-    padding-top: 0.4rem;
-    font-weight: 700;
-    font-size: 1.05rem;
-    color: var(--brand-primary, #b02a5b);
+  margin-top: auto; /* pushes every price to the bottom of the card */
+  padding-top: 8px;
 }
 
 /* Badges & Empty State  */
@@ -822,3 +789,18 @@ button:not([class]):hover {
   padding: 2px;
   border: 1px solid #f0cde0;
 }
+.card-cart button { width: 100%; padding: .7rem; border: 0; border-radius: 8px;
+  background: #d6336c; color: #fff; cursor: pointer; }
+.card-cart button:disabled { background: #bbb; cursor: not-allowed; }
+
+/* tighter product cards */
+:has(> .card-cart) { display: flex; flex-direction: column;
+  justify-content: flex-start; gap: .4rem; }
+:has(> .card-cart) :is(h2, h3, p) { margin: 0; min-height: 0; flex: 0 0 auto; }
+:has(> .card-cart) :is(h2, h3) { font-size: 1.15rem; line-height: 1.3; }
+
+.card-cart { margin-top: auto; padding-top: .5rem; }  /* buttons line up */
+.card-cart p { font-size: .9rem; color: #6b6b6b; margin-bottom: .5rem; }
+.card-cart button { font-weight: 600; transition: background .2s; }
+.card-cart button:not(:disabled):hover { filter: brightness(.92); }
+.card-cart button.added { background: #2f855a; }

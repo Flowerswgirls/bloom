@@ -129,6 +129,28 @@ require __DIR__ . '/../includes/header.php';
                     <p class="product-card__price">
                         <?= e(number_format((float) $p['price'], 0)) ?> сом
                     </p>
+                    <?php
+$pid    = (int) $p['id'];
+$inCart = (int) ($_SESSION['cart']['products'][$pid] ?? 0);
+$full   = $inCart >= min((int) $p['stock'], 50);
+$back   = http_build_query(array_diff_key($_GET, ['added' => 1]));
+?>
+<div class="card-cart" id="p<?= $pid ?>">
+    <p><?= (int) $p['stock'] ?> available<?= $inCart ? " · $inCart in cart" : '' ?></p>
+    <form method="post" action="<?= e(url('pages/cart.php')) ?>">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="add">
+        <input type="hidden" name="type" value="product">
+        <input type="hidden" name="id" value="<?= $pid ?>">
+        <input type="hidden" name="qty" value="1">
+        <input type="hidden" name="from" value="catalog">
+        <input type="hidden" name="back" value="<?= e($back) ?>">
+        <?php $added = (int) ($_GET['added'] ?? 0) === $pid; ?>
+        <button type="submit" class="<?= $added ? 'added' : '' ?>" <?= $full ? 'disabled' : '' ?>>
+            <?= $added ? '✓ Added' : ((int) $p['stock'] === 0 ? 'Out of stock' : ($full ? 'All in cart' : 'Add to cart')) ?>
+        </button>
+    </form>
+</div>
                 </div>
             </article>
         <?php endforeach; ?>
