@@ -124,7 +124,7 @@ function orderMoney($amount): string
 }
 
 // Set the title for the shared header and load this page's styles.
-$page_title = 'My Orders — Fialka';
+$page_title = 'My Orders';
 $extra_css = 'account.css';
 
 // Load the shared navigation and page layout, then the account menu.

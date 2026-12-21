@@ -20,7 +20,7 @@ $stmt = db()->prepare('SELECT item_name, unit_price, quantity FROM order_items W
 $stmt->execute([$orderId]);
 $items = $stmt->fetchAll();
 
-$page_title = 'Thank you for your order — Fialka';
+$page_title = 'Thank you for your order';
 $extra_css  = 'builder.css';
 require __DIR__ . '/../includes/header.php';
 ?>

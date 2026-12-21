@@ -174,7 +174,7 @@ if (!empty($orders)) {
     }
 }
 
-$page_title = 'Manage Orders — Fialka Admin';
+$page_title = 'Admin: Manage Orders';
 
 $extra_css = 'admin.css';
 require __DIR__ . '/../includes/header.php';

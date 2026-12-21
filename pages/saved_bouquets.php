@@ -117,7 +117,7 @@ foreach ($stmt->fetchAll() as $item) {
 }
 
 // Set the title for Bloom's shared header.
-$page_title = 'Saved Bouquets — Fialka';
+$page_title = 'Saved Bouquets';
 $extra_css = 'account.css';
 
 // Load the shared navigation and page layout.

@@ -75,7 +75,7 @@ foreach (array_keys($_SESSION['cart']['custom']) as $cid) {
     }
 }
 
-$page_title = 'Your cart — Fialka';
+$page_title = 'Your cart';
 $extra_css  = 'builder.css';
 require __DIR__ . '/../includes/header.php';
 ?>

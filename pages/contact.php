@@ -72,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Load the shared website header.
-$page_title = 'Contact Us — Fialka';
+$page_title = 'Contact Us';
 $extra_css = 'account.css';
 require __DIR__ . '/../includes/header.php';
 ?>
