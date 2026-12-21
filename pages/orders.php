@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // The user_id condition ensures customers cannot see
 // orders belonging to other accounts.
 $orderQuery = $pdo->prepare(
-    'SELECT id, created_at, total, status
+    'SELECT id, created_at, total, status, customer_name, phone, address, delivery_date, note
      FROM orders
      WHERE user_id = ?
      ORDER BY created_at DESC, id DESC'
@@ -203,6 +203,43 @@ require __DIR__ . '/_account_nav.php';
                 </table>
 
             <?php endif; ?>
+
+            <!-- How far the order is (a cancelled order has no next step). -->
+            <?php if ($order['status'] !== 'cancelled'): ?>
+                <?php
+                $steps = ['pending', 'confirmed', 'delivered'];
+                $currentStep = (int) array_search($order['status'], $steps, true);
+                ?>
+                <ol class="order-progress" aria-label="Order progress">
+                    <?php foreach ($steps as $i => $step): ?>
+                        <li class="<?= $i <= $currentStep ? 'is-done' : '' ?>" <?= $i === $currentStep ? 'aria-current="step"' : '' ?>>
+                            <?= e(getOrderStatus($step)) ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+            <?php endif; ?>
+
+            <!-- Where and when the order is delivered. -->
+            <dl class="order-delivery">
+                <div>
+                    <dt>Delivery date</dt>
+                    <dd><?= e(date('d M Y', strtotime($order['delivery_date']))) ?></dd>
+                </div>
+                <div>
+                    <dt>Address</dt>
+                    <dd><?= e($order['address']) ?></dd>
+                </div>
+                <div>
+                    <dt>Recipient</dt>
+                    <dd><?= e($order['customer_name']) ?>, <?= e($order['phone']) ?></dd>
+                </div>
+                <?php if ((string) $order['note'] !== ''): ?>
+                    <div>
+                        <dt>Note</dt>
+                        <dd><?= e($order['note']) ?></dd>
+                    </div>
+                <?php endif; ?>
+            </dl>
 
             <?php if ($order['status'] === 'pending'): ?>
                 <!-- Pending orders can still be cancelled by the customer. -->

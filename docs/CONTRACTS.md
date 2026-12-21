@@ -177,3 +177,7 @@ Fields: `name` (2-80), `email` (valid), `message` (10-5000), `is_read` (0/1), `c
 - `admin/product_form.php` (new) and `?id=N` (edit). Fields: `name`, `category_id`, `price`, `stock`, `description`, `is_featured` (checkbox), `image` (file).
 - Photos: JPG, PNG or WebP, at most 2 MB, checked by content. Saved as `images/uploads/<random>.<ext>`; `products.image` then holds `uploads/<random>.<ext>`. The folder is in `.gitignore`.
 - Delete: POST `delete_product_id` to `admin/products.php`. Old orders keep the item (`order_items.product_id` becomes NULL; name and price stay).
+
+### Stems (admin)
+
+`admin/stems.php`, POST: `flower_id`, `change` (whole number, positive adds, negative removes), `csrf_token`, optional `stock` (`low` / `out`) to stay on the same view. `flowers.stock` stays between 0 and 10000; 20 or fewer counts as low.

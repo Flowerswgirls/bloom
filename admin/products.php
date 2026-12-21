@@ -150,7 +150,8 @@ $products = $productQuery->fetchAll();
 $statsQuery = $pdo->query('
     SELECT
         COUNT(*) AS total_products,
-        COALESCE(SUM(stock > 0), 0) AS available_products,
+        COALESCE(SUM(stock > 5), 0) AS available_products,
+        COALESCE(SUM(stock BETWEEN 1 AND 5), 0) AS low_stock_products,
         COALESCE(SUM(stock = 0), 0) AS out_of_stock_products
     FROM products
 ');
@@ -211,6 +212,12 @@ $hasFilters = $search !== '' || (string) $categoryId !== '' || $stockFilter !== 
        href="<?= e(url('admin/products.php?stock=in_stock')) ?>">
         <span class="admin-stat-value"><?= (int) $stats['available_products'] ?></span>
         <span class="admin-stat-label">In stock</span>
+    </a>
+
+    <a class="admin-stat <?= (int) $stats['low_stock_products'] > 0 ? 'is-attention' : '' ?> <?= $stockFilter === 'low_stock' ? 'is-selected' : '' ?>"
+       href="<?= e(url('admin/products.php?stock=low_stock')) ?>">
+        <span class="admin-stat-value"><?= (int) $stats['low_stock_products'] ?></span>
+        <span class="admin-stat-label">Low stock (5 or less)</span>
     </a>
 
     <a class="admin-stat <?= (int) $stats['out_of_stock_products'] > 0 ? 'is-attention' : '' ?> <?= $stockFilter === 'out_of_stock' ? 'is-selected' : '' ?>"

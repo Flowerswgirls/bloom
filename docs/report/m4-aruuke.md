@@ -8,7 +8,7 @@ I built everything a customer does **after** ordering and everything the **shop 
 |------|-------|
 | Customer account | `pages/account.php`, `pages/orders.php`, `pages/saved_bouquets.php`, `pages/_account_nav.php`, `pages/_account_nav_end.php`, `pages/_order_cancel.php` |
 | Contact form | `pages/contact.php` |
-| Admin panel | `admin/index.php`, `admin/products.php`, `admin/product_form.php`, `admin/orders.php`, `admin/messages.php`, `admin/_nav.php`, `admin/_nav_end.php` |
+| Admin panel | `admin/index.php`, `admin/products.php`, `admin/product_form.php`, `admin/stems.php`, `admin/orders.php`, `admin/messages.php`, `admin/_nav.php`, `admin/_nav_end.php` |
 | Styles | `css/account.css`, `css/admin.css` |
 | Docs | `tests/m4-tests.md`, this report, `docs/report.md`, my part of `docs/CONTRACTS.md`, `docs/screenshots/` |
 
@@ -17,7 +17,7 @@ About 4,000 lines of PHP and CSS in 22 commits. Every change went through a pull
 ## 2. Customer account
 
 - **Profile.** The customer changes their name and email (the email must not belong to another account) and their password. To change the password they must type the current one; the new one needs 8 to 72 characters with a letter and a digit. It is saved with `password_hash()`.
-- **My orders.** Every order with its items, status and date, newest first, plus "Orders" and "Total spent" (cancelled orders are not counted). The items come from `order_items`, which stores the name and price at the time of the order, so an old order does not change when the shop changes a price.
+- **My orders.** Every order with its items, delivery date, address and a progress line (Pending, Confirmed, Delivered), newest first, plus "Orders" and "Total spent" (cancelled orders are not counted). The items come from `order_items`, which stores the name and price at the time of the order, so an old order does not change when the shop changes a price.
 - **Cancel an order.** A customer can cancel an order while it is still `pending`. After the shop confirms it, only the shop can cancel it.
 - **Saved bouquets.** Bouquets built in the builder (Aitunuk's page) are listed with their stems and today's price. The customer can add one to the cart again or delete it.
 
@@ -29,8 +29,9 @@ Anyone can send a message. Name (2 to 80 characters), a valid email and a messag
 
 Only users with the role `admin` can open it (`require_admin()` checks the role again in the database on every page).
 
-- **Dashboard.** "What needs your attention today": new orders waiting, unread messages, products out of stock, total sales, a "Today" line (new orders, sales, deliveries for today) and the latest orders.
+- **Dashboard.** "What needs your attention today": new orders waiting, unread messages, products low or out of stock, total sales, a "Today" line (new orders, sales, deliveries for today) and the latest orders.
 - **Products.** List with photo, price and stock badge, search by name, filter by category and stock. Add, edit and delete products. The form has a photo upload and a "Featured" checkbox (featured products are shown on the home page).
+- **Stems.** Stock of the single stems for the bouquet builder, with Low and Out of stock filters. The admin types `50` to add a delivery or `-5` to remove damaged stems. The number is added to the current stock in one query, so an order placed at the same moment is not overwritten.
 - **Orders.** Filter by status, search by order number, customer name or phone. Each order has a "next step" button (Pending → "Confirm order", Confirmed → "Mark as delivered") and a list to set any status. Cancelling puts the stock back.
 - **Messages.** Unread messages first, filter All / Unread / Read, "Reply by email", mark as read, delete.
 - On a phone (600 px or less) the tables turn into cards, so nothing scrolls sideways.
@@ -71,7 +72,7 @@ A cancelled order cannot be reopened, because its stock has already been given b
 
 ## 8. Testing
 
-39 tests in `tests/m4-tests.md`, all run in the browser, with the database checked where stock or status changes. **39 of 39 passed.** They include tampering tests (changing ids and statuses in DevTools, wrong CSRF tokens), SQL injection in the search, XSS in messages and product names, fake photo files and phone width.
+47 tests in `tests/m4-tests.md`, all run in the browser, with the database checked where stock or status changes. **47 of 47 passed.** They include tampering tests (changing ids and statuses in DevTools, wrong CSRF tokens), SQL injection in the search, XSS in messages and product names, fake photo files and phone width.
 
 ## 9. Problems and what I learned
 
@@ -94,3 +95,4 @@ A cancelled order cannot be reopened, because its stock has already been given b
 - `m4-08-my-orders.jpg`
 - `m4-09-saved-bouquets.jpg`
 - `m4-10-contact.jpg`
+- `m4-11-admin-stems.jpg`
