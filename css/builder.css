@@ -123,10 +123,25 @@
   color: var(--brand-primary);
   font-size: 1.2rem;
   line-height: 1;
+  /* style.css gives plain buttons padding: without this they become ovals. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
   cursor: pointer;
 }
 .qty button:hover { background: #fbe9f0; }
-.qty input { width: 56px; padding: 6px; text-align: center; }
+.qty input {
+  width: 56px;
+  padding: 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font: inherit;
+  text-align: center;
+}
 
 .builder-summary {
   position: sticky;
@@ -371,4 +386,56 @@
   .cart .cart-table td:nth-child(2) { display: none; }
   .cart .cart-table td:nth-child(4) { text-align: right; font-weight: 600; }
   .cart .cart-table td:nth-child(5) { grid-column: 1 / -1; }
+}
+
+/* ---------- Builder: colour filter, stem limit, phone bar ---------- */
+.builder-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.builder-filter label { font-weight: 600; }
+.builder-filter select {
+  min-width: 170px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font: inherit;
+  cursor: pointer;
+}
+.builder-filter select:hover { border-color: var(--brand-primary); }
+.builder-filter select:focus-visible,
+.qty input:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 1px;
+}
+
+.builder-limit {
+  color: #b3261e;
+  font-size: 0.9rem;
+}
+
+.builder-bar { display: none; }
+
+@media (max-width: 768px) {
+  .builder-bar:not([hidden]) {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+  }
+  .builder-bar a { color: var(--text-main); text-decoration: none; }
+  .builder-bar strong { color: var(--brand-primary); }
 }

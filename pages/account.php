@@ -117,8 +117,8 @@ if ($isPost && $submittedForm !== 'password') {
     // Validate the user's name.
     if (!validate_required($name)) {
         $errors[] = 'Name is required.';
-    } elseif (!validate_length($name, 2, 100)) {
-        $errors[] = 'Name must contain between 2 and 100 characters.';
+    } elseif (!validate_length($name, 2, 60)) {
+        $errors[] = 'Name must contain between 2 and 60 characters.';
     }
 
     // Validate the email address.
@@ -213,7 +213,7 @@ require __DIR__ . '/_account_nav.php';
                 id="name"
                 name="name"
                 value="<?= e($user['name']) ?>"
-                maxlength="100"
+                maxlength="60"
                 required
             >
         </div>

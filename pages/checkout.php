@@ -39,8 +39,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $values[$key] = post_str($key);
     }
 
-    if (!validate_length($values['customer_name'], 2, 100)) {
-        $errors['customer_name'] = 'Please enter your name (2 to 100 characters).';
+    if (!validate_length($values['customer_name'], 2, 80)) {
+        $errors['customer_name'] = 'Please enter your name (2 to 80 characters).';
     }
     if (!validate_length($values['phone'], 5, 30) || preg_match('/^[0-9+()\-\s]+$/', $values['phone']) !== 1) {
         $errors['phone'] = 'Please enter a valid phone number.';
@@ -68,6 +68,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $orderId = create_order((int) $user['id'], $values, $lines);
             $_SESSION['cart'] = ['products' => [], 'custom' => []];
             redirect('pages/order_success.php?id=' . $orderId);
+        } catch (PDOException $ex) {
+            // Database details go to the error log, never to the customer.
+            error_log((string) $ex);
+            $errors['form'] = 'Sorry, something went wrong. Your order was not placed. Please try again.';
         } catch (RuntimeException $ex) {
             $errors['form'] = $ex->getMessage();
         }
@@ -75,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $page_title = 'Checkout';
-$extra_css  = 'builder.css';
+$extra_css  = 'builder.css?v=2';
 
 // The calendar only offers dates the server accepts (today to 30 days ahead).
 $minDate = (new DateTime('today'))->format('Y-m-d');
@@ -121,7 +125,7 @@ require __DIR__ . '/../includes/header.php';
 
       <div class="form-row">
         <label for="customer_name">Your name</label>
-        <input type="text" id="customer_name" name="customer_name" maxlength="100" autocomplete="name"
+        <input type="text" id="customer_name" name="customer_name" maxlength="80" autocomplete="name"
                value="<?= e($values['customer_name']) ?>" required<?= checkout_aria($errors, 'customer_name') ?>>
         <?= checkout_error($errors, 'customer_name') ?>
       </div>
