@@ -4,6 +4,10 @@ document.addEventListener('DOMContentLoaded', function () {
   var countEl = document.getElementById('builder-count');
   var palette = document.getElementById('palette');
   var stems = document.querySelectorAll('.stem');
+  var limitEl = document.getElementById('builder-limit');
+  var barEl = document.getElementById('builder-bar');
+  var submitButtons = document.querySelectorAll('button[name="action"]');
+  var MAX_STEMS = 100; // the server checks the same limit
 
   function qtyOf(input) {
     var qty = parseInt(input.value, 10);
@@ -11,6 +15,12 @@ document.addEventListener('DOMContentLoaded', function () {
     if (isNaN(qty) || qty < 0) { qty = 0; }
     if (qty > max) { qty = max; }
     return qty;
+  }
+
+  function stemCount() {
+    var count = 0;
+    inputs.forEach(function (input) { count += qtyOf(input); });
+    return count;
   }
 
   function updateTotal() {
@@ -24,6 +34,17 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     totalEl.textContent = total.toFixed(2) + ' сом';
     if (countEl) { countEl.textContent = count; }
+
+    // Too many stems: say it now, not after the form is sent.
+    var tooMany = count > MAX_STEMS;
+    if (limitEl) { limitEl.hidden = !tooMany; }
+    submitButtons.forEach(function (button) { button.disabled = tooMany; });
+
+    if (barEl) {
+      barEl.hidden = count === 0;
+      document.getElementById('builder-bar-count').textContent = count;
+      document.getElementById('builder-bar-total').textContent = totalEl.textContent;
+    }
     renderPicked();
   }
 
@@ -77,6 +98,7 @@ document.addEventListener('DOMContentLoaded', function () {
     wrap.appendChild(plus);
 
     function change(delta) {
+      if (delta > 0 && stemCount() >= MAX_STEMS) { return; }
       var max = parseInt(input.max, 10) || 50;
       input.value = Math.max(0, Math.min(max, qtyOf(input) + delta));
       updateTotal();

@@ -76,7 +76,7 @@ foreach (array_keys($_SESSION['cart']['custom']) as $cid) {
 }
 
 $page_title = 'Your cart';
-$extra_css  = 'builder.css';
+$extra_css  = 'builder.css?v=2';
 require __DIR__ . '/../includes/header.php';
 ?>
 <section class="container cart">
