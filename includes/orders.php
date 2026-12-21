@@ -207,8 +207,8 @@ function create_order(int $userId, array $data, array $lines): int
  */
 function create_custom_bouquet(int $userId, string $name, array $stems): int
 {
-    if (!validate_length($name, 1, 100)) {
-        throw new RuntimeException('Please give your bouquet a name (1 to 100 characters).');
+    if (!validate_length($name, 1, 80)) {
+        throw new RuntimeException('Please give your bouquet a name (1 to 80 characters).');
     }
 
     $wanted = [];
@@ -235,19 +235,21 @@ function create_custom_bouquet(int $userId, string $name, array $stems): int
     try {
         $ids   = array_keys($wanted);
         $marks = implode(',', array_fill(0, count($ids), '?'));
-        $stmt  = $pdo->prepare("SELECT id, stock FROM flowers WHERE id IN ($marks)");
+        $stmt  = $pdo->prepare("SELECT id, name, stock FROM flowers WHERE id IN ($marks)");
         $stmt->execute($ids);
 
         $stock = [];
+        $stemNames = [];
         foreach ($stmt->fetchAll() as $row) {
             $stock[(int) $row['id']] = (int) $row['stock'];
+            $stemNames[(int) $row['id']] = (string) $row['name'];
         }
         foreach ($wanted as $fid => $q) {
             if (!isset($stock[$fid])) {
                 throw new RuntimeException('One of the stems does not exist any more.');
             }
             if ($stock[$fid] < $q) {
-                throw new RuntimeException('There is not enough stock for one of the stems.');
+                throw new RuntimeException('Sorry, we have only ' . $stock[$fid] . ' of ' . $stemNames[$fid] . ' left.');
             }
         }
 

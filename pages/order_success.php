@@ -21,7 +21,7 @@ $stmt->execute([$orderId]);
 $items = $stmt->fetchAll();
 
 $page_title = 'Thank you for your order';
-$extra_css  = 'builder.css';
+$extra_css  = 'builder.css?v=2';
 require __DIR__ . '/../includes/header.php';
 ?>
 <section class="container order-success">
