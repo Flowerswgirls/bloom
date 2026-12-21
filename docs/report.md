@@ -52,6 +52,7 @@ Browser ──► Apache ──► PHP page ──► includes/auth.php (session
 
 - Dashboard with what needs attention today.
 - Add, edit and delete products, with photo upload and a "Featured" checkbox.
+- Add or remove stems for the bouquet builder, and see what is running low.
 - Search and filter orders, move them from pending to confirmed to delivered, or cancel them (stock is returned).
 - Read, filter, answer and delete customer messages.
 
@@ -79,11 +80,11 @@ Each member keeps a test table in `tests/` (steps, expected and actual result, p
 | `tests/m1-tests.md` | Register, login, logout, access, errors | 35 |
 | `tests/m2-tests.md` | Home, catalog, product | |
 | `tests/m3-tests.md` | Builder, cart, checkout | |
-| `tests/m4-tests.md` | Account, orders, contact, admin | 39 (all passed) |
+| `tests/m4-tests.md` | Account, orders, contact, admin | 47 (all passed) |
 
 ## 8. Screenshots
 
-In `docs/screenshots/`. Admin panel and customer account: `m4-01` to `m4-10`.
+In `docs/screenshots/`. Admin panel and customer account: `m4-01` to `m4-11`.
 
 ## 9. Teamwork
 

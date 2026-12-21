@@ -76,6 +76,27 @@ $restock = $pdo->query(
      LIMIT 5'
 )->fetchAll(PDO::FETCH_ASSOC);
 
+// Stems for the builder: 20 or fewer counts as low (same as on the Stems page).
+$restockStems = $pdo->query(
+    'SELECT id, name, stock
+     FROM flowers
+     WHERE stock <= 20
+     ORDER BY stock ASC, name ASC
+     LIMIT 5'
+)->fetchAll(PDO::FETCH_ASSOC);
+
+// One list for the table: product or stem, with the page where it is changed.
+$stockToCheck = [];
+foreach ($restock as $product) {
+    $stockToCheck[] = $product + ['kind' => 'Bouquet', 'link' => 'admin/product_form.php?id=' . (int) $product['id']];
+}
+foreach ($restockStems as $stem) {
+    $stockToCheck[] = $stem + [
+        'kind' => 'Stem',
+        'link' => 'admin/stems.php?stock=' . ((int) $stem['stock'] === 0 ? 'out' : 'low'),
+    ];
+}
+
 $page_title = 'Admin: Dashboard';
 $extra_css = 'admin.css';
 
@@ -122,9 +143,13 @@ require __DIR__ . '/_nav.php';
     <a class="admin-stat"
        href="<?= e(url('admin/products.php?stock=out_of_stock')) ?>">
         <span class="admin-stat-value"><?= $outOfStock ?></span>
-        <span class="admin-stat-label">
-            Out of stock<?= $lowStock > 0 ? ' · ' . $lowStock . ' low' : '' ?>
-        </span>
+        <span class="admin-stat-label">Out of stock</span>
+    </a>
+
+    <a class="admin-stat <?= $lowStock > 0 ? 'is-attention' : '' ?>"
+       href="<?= e(url('admin/products.php?stock=low_stock')) ?>">
+        <span class="admin-stat-value"><?= $lowStock ?></span>
+        <span class="admin-stat-label">Low stock</span>
     </a>
 
     <div class="admin-stat">
@@ -179,15 +204,15 @@ require __DIR__ . '/_nav.php';
 
 <?php endif; ?>
 
-<!-- Products that need restocking -->
+<!-- Bouquets and stems that need restocking -->
 <div class="admin-section-head">
     <h2>Stock to check</h2>
-    <a href="<?= e(url('admin/products.php')) ?>">All products →</a>
+    <a href="<?= e(url('admin/stems.php')) ?>">All stems →</a>
 </div>
 
-<?php if (empty($restock)): ?>
+<?php if (empty($stockToCheck)): ?>
 
-    <p>All products have more than 5 in stock.</p>
+    <p>Nothing is running low.</p>
 
 <?php else: ?>
 
@@ -195,24 +220,26 @@ require __DIR__ . '/_nav.php';
         <table class="admin-table">
             <thead>
                 <tr>
-                    <th scope="col">Product</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Type</th>
                     <th scope="col">In stock</th>
                     <th scope="col"><span class="visually-hidden">Action</span></th>
                 </tr>
             </thead>
             <tbody>
-                <?php foreach ($restock as $product): ?>
+                <?php foreach ($stockToCheck as $item): ?>
                     <tr>
-                        <td><?= e($product['name']) ?></td>
+                        <td><?= e($item['name']) ?></td>
+                        <td><?= e($item['kind']) ?></td>
                         <td>
-                            <?php if ((int) $product['stock'] === 0): ?>
+                            <?php if ((int) $item['stock'] === 0): ?>
                                 <span class="admin-status is-pending">Out of stock</span>
                             <?php else: ?>
-                                <?= (int) $product['stock'] ?> left
+                                <?= (int) $item['stock'] ?> left
                             <?php endif; ?>
                         </td>
                         <td>
-                            <a href="<?= e(url('admin/product_form.php?id=' . (int) $product['id'])) ?>">Edit</a>
+                            <a href="<?= e(url($item['link'])) ?>">Restock</a>
                         </td>
                     </tr>
                 <?php endforeach; ?>
