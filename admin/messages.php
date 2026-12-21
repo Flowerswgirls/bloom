@@ -106,7 +106,7 @@ $statsQuery = $pdo->query(
 $stats = $statsQuery->fetch();
 
 // Load the shared page layout.
-$page_title = 'Customer Messages — Fialka Admin';
+$page_title = 'Admin: Customer Messages';
 $extra_css = 'admin.css';
 require_once __DIR__ . '/../includes/header.php';
 require __DIR__ . '/_nav.php';

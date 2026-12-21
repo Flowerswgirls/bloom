@@ -14,7 +14,7 @@ $message = (isset($message) && is_string($message) && $message !== '')
     ? $message
     : 'You do not have permission to open this page.';
 
-$page_title = 'Access denied — Fialka';
+$page_title = 'Access denied';
 $extra_css = 'auth.css';
 require __DIR__ . '/../includes/header.php';
 ?>

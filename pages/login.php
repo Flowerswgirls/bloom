@@ -48,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $errors[] = 'Incorrect email or password.';
 }
 
-$page_title = 'Log in — Fialka';
+$page_title = 'Log in';
 $extra_css = 'auth.css';
 require __DIR__ . '/../includes/header.php';
 ?>

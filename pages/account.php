@@ -169,7 +169,7 @@ if ($isPost && $submittedForm !== 'password') {
 }
 
 // Set the page title for the shared header.
-$page_title = 'My Account — Fialka';
+$page_title = 'My Account';
 $extra_css = 'account.css';
 
 // Load Bloom's shared header and navigation.

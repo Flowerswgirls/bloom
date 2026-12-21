@@ -269,7 +269,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // 6. LOAD THE SHARED BLOOM HEADER
 // --------------------------------------------------
 
-$page_title = ($isEditing ? 'Edit Product' : 'Add Product') . ' — Fialka Admin';
+$page_title = 'Admin: ' . ($isEditing ? 'Edit Product' : 'Add Product');
 
 $extra_css = 'admin.css';
 require_once __DIR__ . '/../includes/header.php';

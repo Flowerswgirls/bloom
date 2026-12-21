@@ -22,7 +22,7 @@ if (!is_logged_in()) {
     redirect('index.php');
 }
 
-$page_title = 'Log out — Fialka';
+$page_title = 'Log out';
 $extra_css = 'auth.css';
 require __DIR__ . '/../includes/header.php';
 ?>

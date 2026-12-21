@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$page_title = 'Build a bouquet — Fialka';
+$page_title = 'Build a bouquet';
 $extra_css  = 'builder.css';
 require __DIR__ . '/../includes/header.php';
 

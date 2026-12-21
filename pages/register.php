@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$page_title = 'Create an account — Fialka';
+$page_title = 'Create an account';
 $extra_css = 'auth.css';
 require __DIR__ . '/../includes/header.php';
 ?>

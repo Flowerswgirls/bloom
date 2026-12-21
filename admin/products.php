@@ -180,7 +180,7 @@ function getStockStatus(int $stock): string
 // format_price() gives the shop's price format ("45.00 сом").
 require_once __DIR__ . '/../includes/orders.php';
 
-$page_title = 'Manage Products — Fialka Admin';
+$page_title = 'Admin: Manage Products';
 
 $extra_css = 'admin.css';
 require_once __DIR__ . '/../includes/header.php';

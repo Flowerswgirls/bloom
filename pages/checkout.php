@@ -74,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$page_title = 'Checkout — Fialka';
+$page_title = 'Checkout';
 $extra_css  = 'builder.css';
 
 // The calendar only offers dates the server accepts (today to 30 days ahead).

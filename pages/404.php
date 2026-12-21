@@ -9,7 +9,7 @@ if (!headers_sent()) {
     http_response_code(404);
 }
 
-$page_title = 'Page not found — Fialka';
+$page_title = 'Page not found';
 $extra_css = 'auth.css';
 require __DIR__ . '/../includes/header.php';
 ?>
